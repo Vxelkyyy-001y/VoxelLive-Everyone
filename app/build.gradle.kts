@@ -6,16 +6,16 @@ plugins {
 
 android {
     namespace = "com.voxellive.independent"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         // A new application ID lets the new build be installed beside the old APK.
         // This avoids overwriting or deleting the previous installation's private data.
         applicationId = "com.voxellive.independent"
         minSdk = 24
-        targetSdk = 34
-        versionCode = 401
-        versionName = "4.0.1"
+        targetSdk = 36
+        versionCode = 402
+        versionName = "4.0.2"
 
         ndk {
             // The uploaded reference APK contains the Python 3.14 arm64 runtime only.
