@@ -18,6 +18,7 @@ from pathlib import Path
 
 import event_system
 import ws_fix
+import remote_relay
 import gift_overlay
 import socket
 
@@ -474,6 +475,7 @@ class _AndroidStatusBridge:
         self.httpd = None
         self.thread = None
         self._lock = threading.RLock()
+        self.remote_relay = None
 
     def _snapshot(self):
         backend = self.server
@@ -494,24 +496,51 @@ class _AndroidStatusBridge:
             "finity_connected": finity_connected,
         }
 
-    def start(self, backend):
+    def start(self, backend, relay_manager=None):
         with self._lock:
             self.server = backend
+            self.remote_relay = relay_manager
             if self.httpd is not None:
                 return
 
             bridge = self
 
             class StatusHandler(BaseHTTPRequestHandler):
+                def _cors(self):
+                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
+                    self.send_header("Access-Control-Allow-Headers", "Content-Type")
+                    self.send_header("Access-Control-Allow-Private-Network", "true")
+
+                def do_OPTIONS(self):
+                    self.send_response(204)
+                    self._cors()
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+
                 def do_GET(self):
-                    if self.path.split("?", 1)[0] != "/status":
+                    route = self.path.split("?", 1)[0]
+                    if route == "/status":
+                        payload = bridge._snapshot()
+                    elif route == "/remote-relay/status":
+                        manager = bridge.remote_relay
+                        payload = manager.snapshot() if manager is not None else {
+                            "ok": False,
+                            "status": "unavailable",
+                            "detail": "Remote Relay belum diinisialisasi.",
+                            "join_url": "",
+                            "connect_command": "",
+                        }
+                    else:
                         self.send_error(404)
                         return
-                    body = json.dumps(bridge._snapshot(), separators=(",", ":")).encode("utf-8")
+
+                    body = json.dumps(payload, separators=(",", ":")).encode("utf-8")
                     self.send_response(200)
                     self.send_header("Content-Type", "application/json; charset=utf-8")
                     self.send_header("Content-Length", str(len(body)))
                     self.send_header("Cache-Control", "no-store")
+                    self._cors()
                     self.end_headers()
                     self.wfile.write(body)
 
@@ -1420,14 +1449,21 @@ def start(runtime_dir: str, dependencies_dir: str, data_dir: str) -> str:
             + str(signature)
         )
 
+    # Each VoxelLive installation owns a separate random Room ID and host token.
+    # The tunnel is outbound, so friends can join over different networks without
+    # opening an inbound port on the phone's router.
+    remote_relay.REMOTE_RELAY.bind(server, data_path)
+    remote_relay.REMOTE_RELAY.start()
     _AUTO_CONNECT.restore_after_server_start()
     try:
-        _ANDROID_STATUS_BRIDGE.start(server)
+        _ANDROID_STATUS_BRIDGE.start(server, remote_relay.REMOTE_RELAY)
     except Exception as exc:
         # Notification polling can report NOT CONNECTED if the optional bridge
         # cannot bind; never fail the main VoxelLive runtime for this endpoint.
         print(f"VoxelLive Android status bridge unavailable: {type(exc).__name__}: {exc}", flush=True)
 
+    relay_info = remote_relay.REMOTE_RELAY.snapshot()
     return f"VoxelLive ready: HTTP {LOCAL_HOST}:{DASHBOARD_PORT}, " \
            f"Minecraft WebSocket {minecraft_host}:{MINECRAFT_PORT}, " \
-           f"connect host {server.get_lan_ip()}"
+           f"connect host {server.get_lan_ip()}, " \
+           f"Remote Relay {relay_info['status']}: {relay_info['connect_command']}"
