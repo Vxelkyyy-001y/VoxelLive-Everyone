@@ -26,6 +26,36 @@ DASHBOARD_PORT = 8766
 MINECRAFT_PORT = 6464
 STATUS_BRIDGE_PORT = 8767
 FOLLOW_COMMAND_SEPARATOR = "__VOXELLIVE_FOLLOW_BREAK_311__"
+_CONNECT_COMMAND_PATTERN = re.compile(r"(?i)(/connect\\s+)wss?://")
+_WEB_TEXT_SUFFIXES = {".html", ".js", ".css"}
+
+
+def _patch_minecraft_connect_commands(runtime_path):
+    """Use Bedrock's host:port syntax in displayed /connect instructions.
+
+    Only the command examples are rewritten. Actual WebSocket URLs used by
+    dashboard JavaScript remain untouched.
+    """
+    web_root = Path(runtime_path) / "web"
+    if not web_root.is_dir():
+        return 0
+
+    replacements = 0
+    for asset in web_root.rglob("*"):
+        if not asset.is_file() or asset.suffix.lower() not in _WEB_TEXT_SUFFIXES:
+            continue
+        try:
+            original = asset.read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            continue
+        updated, count = _CONNECT_COMMAND_PATTERN.subn(r"\\1", original)
+        if count:
+            try:
+                asset.write_text(updated, encoding="utf-8")
+                replacements += count
+            except OSError:
+                continue
+    return replacements
 _CURRENT_GIFT_AMOUNT = contextvars.ContextVar("voxellive_current_gift_amount", default="1")
 # A /delay directive is held in the current event task and consumed by the next
 # Minecraft command. ContextVar keeps concurrent gift events isolated.
@@ -1348,6 +1378,10 @@ def start(runtime_dir: str, dependencies_dir: str, data_dir: str) -> str:
     Path(data_path).mkdir(parents=True, exist_ok=True)
     os.environ["VOXELLIVE_DATA_DIR"] = data_path
 
+    patched_connect_commands = _patch_minecraft_connect_commands(runtime_path)
+    if patched_connect_commands:
+        print(f"VoxelLive: memperbarui {patched_connect_commands} instruksi /connect ke format host:port", flush=True)
+
     for search_path in (dependency_path, runtime_path):
         if search_path in sys.path:
             sys.path.remove(search_path)
@@ -1362,6 +1396,11 @@ def start(runtime_dir: str, dependencies_dir: str, data_dir: str) -> str:
     server.MC_PORT = MINECRAFT_PORT
 
     def _get_minecraft_connect_host():
+        # Android runs Minecraft and VoxelLive on the same phone. Use loopback
+        # so users can connect without depending on their Wi-Fi/LAN address.
+        # Windows desktop remains a LAN host for a separate Minecraft device.
+        if os.environ.get("VOXELLIVE_DESKTOP") != "1":
+            return "localhost"
         if minecraft_host not in ("0.0.0.0", "", "localhost"):
             return minecraft_host
         if minecraft_host == LOCAL_HOST:
