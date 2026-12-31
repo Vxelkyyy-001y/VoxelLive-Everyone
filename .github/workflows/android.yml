@@ -61,6 +61,7 @@ jobs:
         run: |
           python -m py_compile \
             app/src/main/python/local_launcher.py \
+            app/src/main/python/ws_fix.py \
             app/src/main/python/event_system.py \
             app/src/main/python/gift_overlay.py \
             tests/test_command_delay.py
@@ -78,12 +79,12 @@ jobs:
           AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
           "$AAPT" dump badging app/build/outputs/apk/debug/app-debug.apk > /tmp/voxellive-apk-badging.txt
           grep -q "targetSdkVersion:'36'" /tmp/voxellive-apk-badging.txt
-          grep -q "versionName='4.0.2'" /tmp/voxellive-apk-badging.txt
+          grep -q "versionName='4.0.3'" /tmp/voxellive-apk-badging.txt
 
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: VoxelLive-Android-4.0.2-APK
+          name: VoxelLive-Android-4.0.3-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
