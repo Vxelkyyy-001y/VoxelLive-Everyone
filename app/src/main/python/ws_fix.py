@@ -21,7 +21,7 @@ def apply(server):
                 if callable(abort):
                     abort()
 
-        await original_handler(websocket, *args)
+        return await original_handler(websocket, *args)
 
     def serve(*args, **kwargs):
         # Allow Minecraft time to recover after brief Android background pauses.
