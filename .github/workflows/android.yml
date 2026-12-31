@@ -7,8 +7,6 @@ on:
     paths:
       - 'app/**'
       - 'tests/**'
-      - 'scripts/**'
-      - 'remote-relay/**'
       - '.github/workflows/android.yml'
 
 permissions:
@@ -52,25 +50,9 @@ jobs:
           test -f app/src/main/assets/voxel_payload/app.imy
           test -f app/src/main/assets/voxel_payload/requirements-common.imy
           test -f app/src/main/python/local_launcher.py
-          test -f app/src/main/python/remote_relay.py
           test -f app/src/main/python/event_system.py
           test -f app/src/main/python/gift_overlay.py
           test -f tests/test_command_delay.py
-          test -f tests/test_remote_relay.py
-
-      - name: Inject Remote Relay dashboard into packaged runtime
-        run: python scripts/patch_remote_relay_dashboard.py
-
-      - name: Check Remote Relay dashboard JavaScript
-        run: |
-          python - <<'PY'
-          import zipfile
-          from pathlib import Path
-          with zipfile.ZipFile(Path("app/src/main/assets/voxel_payload/app.imy")) as archive:
-              Path("build").mkdir(exist_ok=True)
-              Path("build/remote-relay-dashboard.js").write_bytes(archive.read("web/app.js"))
-          PY
-          node --check build/remote-relay-dashboard.js
 
       - name: Run Python unit tests
         run: python -m unittest discover -s tests -v
@@ -79,11 +61,9 @@ jobs:
         run: |
           python -m py_compile \
             app/src/main/python/local_launcher.py \
-            app/src/main/python/remote_relay.py \
             app/src/main/python/event_system.py \
             app/src/main/python/gift_overlay.py \
-            tests/test_command_delay.py \
-            tests/test_remote_relay.py
+            tests/test_command_delay.py
 
       - name: Set up Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
