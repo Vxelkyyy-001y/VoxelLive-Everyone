@@ -1,0 +1,45 @@
+name: Deploy VoxelLive Remote WebSocket Relay
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'remote-relay/**'
+      - '.github/workflows/deploy-remote-relay.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: voxellive-remote-relay-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy Remote WebSocket Relay
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Worker syntax
+        run: node --check remote-relay/worker.js
+
+      - name: Verify Cloudflare deployment secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+
+      - name: Deploy Remote WebSocket Relay
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: remote-relay
+          wranglerVersion: '4'
+          command: deploy
