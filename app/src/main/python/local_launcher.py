@@ -26,7 +26,7 @@ DASHBOARD_PORT = 8766
 MINECRAFT_PORT = 6464
 STATUS_BRIDGE_PORT = 8767
 FOLLOW_COMMAND_SEPARATOR = "__VOXELLIVE_FOLLOW_BREAK_311__"
-_CONNECT_COMMAND_PATTERN = re.compile(r"(?i)(/connect\\s+)wss?://")
+_CONNECT_COMMAND_PATTERN = re.compile(r"(?i)(/connect\s+)wss?://")
 _WEB_TEXT_SUFFIXES = {".html", ".js", ".css"}
 
 
@@ -48,7 +48,7 @@ def _patch_minecraft_connect_commands(runtime_path):
             original = asset.read_text(encoding="utf-8")
         except (OSError, UnicodeError):
             continue
-        updated, count = _CONNECT_COMMAND_PATTERN.subn(r"\\1", original)
+        updated, count = _CONNECT_COMMAND_PATTERN.subn(r"\1", original)
         if count:
             try:
                 asset.write_text(updated, encoding="utf-8")
