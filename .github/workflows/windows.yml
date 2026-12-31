@@ -48,7 +48,7 @@ jobs:
         shell: pwsh
         run: |
           python -m PyInstaller --noconfirm --clean --onefile --windowed `
-            --name VoxelLive-Windows-4.0.1 `
+            --name VoxelLive-Windows-4.0.2 `
             --paths app/src/main/python `
             --add-data "app/src/main/assets/voxel_payload/app.imy;payload" `
             --collect-all TikTokLive `
