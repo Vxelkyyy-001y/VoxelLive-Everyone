@@ -127,10 +127,6 @@ Lihat `DEPLOY-CLOUDFLARE-GITHUB.md` untuk menyiapkan GitHub Actions secrets dan 
 Kode Share Preset baru (`VLXG1`) ikut mengemas pengaturan Gift Icon dan gambar upload. Lampiran disimpan sementara di Cloudflare Durable Objects selama 90 hari. Kode preset lama tetap bisa diimpor, tetapi tidak membawa lampiran Gift Icon. Lihat `docs/PRESET-GIFT-ICON-SHARING.md`.
 
 
-## Remote WebSocket (beda jaringan)
+## Koneksi Minecraft beda perangkat di Wi-Fi yang sama
 
-VoxelLive sekarang menyiapkan relay WebSocket berbasis Cloudflare Durable Objects. Setiap instalasi membuat Room ID dan host token acak yang disimpan di direktori data lokal. Host membuat koneksi keluar ke relay; teman dapat memakai command `/connect wss://...` dari jaringan berbeda. Host token tidak pernah ditampilkan di dashboard atau dibagikan.
-
-Panel Home menampilkan command Remote WebSocket dan status relay setelah Worker remote selesai dideploy. Implementasi pertama membatasi satu remote Minecraft client per instalasi karena backend VoxelLive saat ini menyimpan satu koneksi Minecraft aktif. Host harus tetap membuka VoxelLive dan tersambung ke internet.
-
-Lihat `docs/REMOTE-WEBSOCKET-RELAY.md`. Koneksi Minecraft Bedrock 26.70+ harus diuji langsung; keberhasilan build dan health endpoint relay bukan bukti uji end-to-end.
+WebSocket Minecraft Android mendengarkan pada semua interface jaringan lokal (`0.0.0.0:6464`). Pemain pada perangkat lain yang berada di jaringan Wi-Fi/hotspot yang sama menggunakan alamat LAN host yang ditampilkan VoxelLive, misalnya `/connect ws://192.168.1.9:6464`. Dashboard lokal tetap menggunakan `127.0.0.1`. Ini adalah koneksi LAN, bukan koneksi internet lintas jaringan.
