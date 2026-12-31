@@ -1,4 +1,4 @@
-# VoxelLive 4.0.1 — Android + Windows Desktop
+# VoxelLive 4.0.4 — Android + Windows Desktop
 
 Satu repository menghasilkan dua aplikasi terpisah: **VoxelLive Android (APK)** dan **VoxelLive Windows Desktop (EXE)**. Windows Bridge lama sudah dikeluarkan. Fitur lain dari source 3.3.1 dipertahankan sejauh tetap relevan, termasuk Gift Catalog, Gift Rules, Follow Mapping, Preset Manager, LIVE Auto Connect, Real Chat, notifikasi Finity, dan Minecraft WebSocket.
 
@@ -16,10 +16,10 @@ Satu repository menghasilkan dua aplikasi terpisah: **VoxelLive Android (APK)** 
 
 ### VoxelLive Android
 
-VoxelLive dan Minecraft berjalan pada HP yang sama. Setelah VoxelLive aktif, jalankan di chat Minecraft:
+VoxelLive dan Minecraft berjalan pada HP yang sama. Setelah VoxelLive aktif, jalankan di chat Minecraft. Gunakan format host:port Minecraft Bedrock berikut (tanpa awalan `ws://`):
 
 ```mcfunction
-/connect ws://127.0.0.1:6464
+/connect localhost:6464
 ```
 
 ### VoxelLive Windows
@@ -27,7 +27,7 @@ VoxelLive dan Minecraft berjalan pada HP yang sama. Setelah VoxelLive aktif, jal
 VoxelLive berjalan di laptop Windows dan menjalankan WebSocket Server pada alamat LAN laptop, port `6464`. Minecraft tetap dimainkan di HP. Laptop dan HP harus berada di Wi-Fi/LAN yang sama. Dashboard Windows menampilkan alamat `/connect` yang sesuai, misalnya:
 
 ```mcfunction
-/connect ws://192.168.1.5:6464
+/connect 192.168.1.5:6464
 ```
 
 IP tersebut hanya contoh; gunakan alamat yang ditampilkan aplikasi. Windows Firewall harus mengizinkan VoxelLive pada jaringan Private. Jangan membuka atau meneruskan port `6464` ke internet publik.
@@ -129,4 +129,4 @@ Kode Share Preset baru (`VLXG1`) ikut mengemas pengaturan Gift Icon dan gambar u
 
 ## Koneksi Minecraft beda perangkat di Wi-Fi yang sama
 
-WebSocket Minecraft Android mendengarkan pada semua interface jaringan lokal (`0.0.0.0:6464`). Pemain pada perangkat lain yang berada di jaringan Wi-Fi/hotspot yang sama menggunakan alamat LAN host yang ditampilkan VoxelLive, misalnya `/connect ws://192.168.1.9:6464`. Dashboard lokal tetap menggunakan `127.0.0.1`. Ini adalah koneksi LAN, bukan koneksi internet lintas jaringan.
+WebSocket Minecraft Android mendengarkan pada semua interface jaringan lokal (`0.0.0.0:6464`). Untuk Minecraft yang berjalan di HP yang sama dengan VoxelLive, gunakan `/connect localhost:6464`. Perangkat Minecraft lain di Wi-Fi/hotspot yang sama dapat memakai `/connect <IP-LAN-HP-VOXELLIVE>:6464`. Dashboard lokal tetap menggunakan `127.0.0.1`. Ini adalah koneksi LAN, bukan koneksi internet lintas jaringan.
