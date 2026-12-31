@@ -9,6 +9,8 @@ on:
       - 'app/src/main/python/**'
       - 'app/src/main/assets/voxel_payload/app.imy'
       - 'tests/**'
+      - 'scripts/**'
+      - 'remote-relay/**'
       - '.github/workflows/windows.yml'
 
 permissions:
@@ -44,6 +46,9 @@ jobs:
             app/src/main/python/event_system.py `
             app/src/main/python/gift_overlay.py `
             windows/desktop_app.py
+
+      - name: Inject Remote Relay dashboard into packaged runtime
+        run: python scripts/patch_remote_relay_dashboard.py
 
       - name: Build native-window Windows EXE
         shell: pwsh
