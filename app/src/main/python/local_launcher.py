@@ -38,6 +38,18 @@ _AMOUNT_KEYS = ("repeat_count", "repeatCount", "gift_count", "giftCount", "quant
 _NESTED_EVENT_KEYS = ("gift", "gift_info", "data", "event", "payload", "common", "msg")
 
 
+def _resolve_minecraft_bind_host(environ=None):
+    """Bind the Minecraft WebSocket to LAN interfaces by default.
+
+    Dashboard HTTP remains loopback-only; this setting applies only to the
+    Minecraft WebSocket listener so another device on the same Wi-Fi can use
+    the displayed LAN /connect address.
+    """
+    source = os.environ if environ is None else environ
+    configured = str(source.get("VOXELLIVE_MC_HOST", "0.0.0.0")).strip()
+    return configured or "0.0.0.0"
+
+
 def _positive_amount(value):
     try:
         amount = int(value)
@@ -1344,7 +1356,7 @@ def start(runtime_dir: str, dependencies_dir: str, data_dir: str) -> str:
     import server  # noqa: PLC0415 - import only after sys.path and data directory are set.
 
     server.HTTP_HOST = LOCAL_HOST
-    minecraft_host = os.environ.get("VOXELLIVE_MC_HOST", LOCAL_HOST).strip() or LOCAL_HOST
+    minecraft_host = _resolve_minecraft_bind_host()
     server.MC_HOST = minecraft_host
     server.HTTP_PORT = DASHBOARD_PORT
     server.MC_PORT = MINECRAFT_PORT
