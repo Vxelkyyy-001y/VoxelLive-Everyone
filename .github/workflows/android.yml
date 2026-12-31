@@ -50,9 +50,11 @@ jobs:
           test -f app/src/main/assets/voxel_payload/app.imy
           test -f app/src/main/assets/voxel_payload/requirements-common.imy
           test -f app/src/main/python/local_launcher.py
+          test -f app/src/main/python/remote_relay.py
           test -f app/src/main/python/event_system.py
           test -f app/src/main/python/gift_overlay.py
           test -f tests/test_command_delay.py
+          test -f tests/test_remote_relay.py
 
       - name: Run Python unit tests
         run: python -m unittest discover -s tests -v
@@ -61,9 +63,11 @@ jobs:
         run: |
           python -m py_compile \
             app/src/main/python/local_launcher.py \
+            app/src/main/python/remote_relay.py \
             app/src/main/python/event_system.py \
             app/src/main/python/gift_overlay.py \
-            tests/test_command_delay.py
+            tests/test_command_delay.py \
+            tests/test_remote_relay.py
 
       - name: Set up Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
