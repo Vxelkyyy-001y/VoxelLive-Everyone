@@ -11,7 +11,7 @@ import local_launcher
 
 
 class MinecraftConnectCommandFormatTests(unittest.TestCase):
-    def test_removes_scheme_only_from_displayed_connect_commands(self):
+    def test_updates_connect_host_and_selected_port_only(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             web = pathlib.Path(temp_dir) / "web"
             web.mkdir()
@@ -25,19 +25,23 @@ class MinecraftConnectCommandFormatTests(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            count = local_launcher._patch_minecraft_connect_commands(temp_dir)
+            count = local_launcher._patch_minecraft_connect_commands(
+                temp_dir, "localhost", 49231
+            )
 
             self.assertEqual(count, 2)
             html = (web / "index.html").read_text(encoding="utf-8")
             script = (web / "app.js").read_text(encoding="utf-8")
-            self.assertIn("/connect localhost:6464", html)
-            self.assertIn("/connect 192.168.1.5:6464", script)
+            self.assertIn("/connect localhost:49231", html)
+            self.assertIn("/connect localhost:49231", script)
             self.assertIn('new WebSocket("ws://127.0.0.1:8766/ws")', script)
 
     def test_missing_web_directory_is_safe(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             self.assertEqual(
-                local_launcher._patch_minecraft_connect_commands(temp_dir),
+                local_launcher._patch_minecraft_connect_commands(
+                    temp_dir, "localhost", 49231
+                ),
                 0,
             )
 
