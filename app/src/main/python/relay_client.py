@@ -14,8 +14,6 @@ import threading
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 
-import websockets
-from websockets.exceptions import ConnectionClosed
 
 CONTROL_PREFIX = "\x00VOXELLIVE-CONTROL/1:"
 MAX_MESSAGE_SIZE = 8 * 1024 * 1024
@@ -32,6 +30,8 @@ class RelayClient:
         self._status = "not_started"
         self._last_error = ""
         self._endpoint = ""
+        self._websockets = None
+        self._connection_closed_exc = None
 
     def start(self, data_dir: str, local_port: int) -> None:
         self._config_path = Path(data_dir) / "relay_config.json"
@@ -113,6 +113,12 @@ class RelayClient:
                 return
 
     async def _run_forever(self) -> None:
+        # Import lazily so host-side unit tests can import local_launcher without
+        # installing Android's embedded WebSocket dependency.
+        import websockets
+        from websockets.exceptions import ConnectionClosed
+        self._websockets = websockets
+        self._connection_closed_exc = ConnectionClosed
         while not self._stop.is_set():
             enabled, remote_url, problem = self._read_config()
             if not enabled:
@@ -127,7 +133,7 @@ class RelayClient:
                 endpoint += ":%s" % parsed.port
             self._set_status("connecting", endpoint=endpoint)
             try:
-                async with websockets.connect(
+                async with self._websockets.connect(
                     remote_url,
                     open_timeout=15,
                     close_timeout=3,
@@ -220,7 +226,7 @@ class RelayClient:
                 if remote_receive in done:
                     try:
                         incoming = remote_receive.result()
-                    except ConnectionClosed:
+                    except self._connection_closed_exc:
                         break
                     remote_receive = asyncio.create_task(remote.recv())
 
@@ -241,7 +247,7 @@ class RelayClient:
                                 local = None
                             active_connection_id = connection_id
                             try:
-                                local = await websockets.connect(
+                                local = await self._websockets.connect(
                                     self._local_url,
                                     open_timeout=10,
                                     close_timeout=3,
