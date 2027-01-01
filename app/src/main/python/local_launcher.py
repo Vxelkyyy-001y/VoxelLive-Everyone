@@ -94,6 +94,9 @@ def _wait_for_minecraft_ws_listener(port, timeout_seconds=8.0):
         finally:
             if probe is not None:
                 probe.close()
+    return False
+
+
 _CURRENT_GIFT_AMOUNT = contextvars.ContextVar("voxellive_current_gift_amount", default="1")
 # A /delay directive is held in the current event task and consumed by the next
 # Minecraft command. ContextVar keeps concurrent gift events isolated.
