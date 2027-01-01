@@ -26,16 +26,36 @@ DASHBOARD_PORT = 8766
 MINECRAFT_PORT = 6464
 STATUS_BRIDGE_PORT = 8767
 FOLLOW_COMMAND_SEPARATOR = "__VOXELLIVE_FOLLOW_BREAK_311__"
-_CONNECT_COMMAND_PATTERN = re.compile(r"(?i)(/connect\s+)wss?://")
+_CONNECT_COMMAND_PATTERN = re.compile(
+    r"(?i)(/connect\s+)(?:wss?://)?(?:localhost|127\.0\.0\.1|(?:\d{1,3}\.){3}\d{1,3})(?::\d{1,5})?"
+)
 _WEB_TEXT_SUFFIXES = {".html", ".js", ".css"}
+_MC_WS_LISTENER_READY = False
 
 
-def _patch_minecraft_connect_commands(runtime_path):
-    """Use Bedrock's host:port syntax in displayed /connect instructions.
+def _select_available_minecraft_port(preferred_port=6464, max_attempts=512):
+    """Choose a currently unused IPv4 TCP port, preferring 6464."""
+    first = max(1024, int(preferred_port))
+    for port in range(first, min(65536, first + max_attempts)):
+        probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            probe.bind(("0.0.0.0", port))
+            return port
+        except OSError:
+            pass
+        finally:
+            probe.close()
 
-    Only the command examples are rewritten. Actual WebSocket URLs used by
-    dashboard JavaScript remain untouched.
-    """
+    probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        probe.bind(("0.0.0.0", 0))
+        return int(probe.getsockname()[1])
+    finally:
+        probe.close()
+
+
+def _patch_minecraft_connect_commands(runtime_path, connect_host, connect_port):
+    """Update only displayed /connect instructions, not app WebSocket URLs."""
     web_root = Path(runtime_path) / "web"
     if not web_root.is_dir():
         return 0
@@ -48,7 +68,10 @@ def _patch_minecraft_connect_commands(runtime_path):
             original = asset.read_text(encoding="utf-8")
         except (OSError, UnicodeError):
             continue
-        updated, count = _CONNECT_COMMAND_PATTERN.subn(r"\1", original)
+        updated, count = _CONNECT_COMMAND_PATTERN.subn(
+            lambda match: f"{match.group(1)}{connect_host}:{int(connect_port)}",
+            original,
+        )
         if count:
             try:
                 asset.write_text(updated, encoding="utf-8")
@@ -56,6 +79,21 @@ def _patch_minecraft_connect_commands(runtime_path):
             except OSError:
                 continue
     return replacements
+
+
+def _wait_for_minecraft_ws_listener(port, timeout_seconds=8.0):
+    """Confirm the local TCP listener is accepting connections before use."""
+    deadline = time.monotonic() + timeout_seconds
+    while time.monotonic() < deadline:
+        probe = None
+        try:
+            probe = socket.create_connection(("127.0.0.1", int(port)), timeout=0.5)
+            return True
+        except OSError:
+            time.sleep(0.2)
+        finally:
+            if probe is not None:
+                probe.close()
 _CURRENT_GIFT_AMOUNT = contextvars.ContextVar("voxellive_current_gift_amount", default="1")
 # A /delay directive is held in the current event task and consumed by the next
 # Minecraft command. ContextVar keeps concurrent gift events isolated.
@@ -69,15 +107,11 @@ _NESTED_EVENT_KEYS = ("gift", "gift_info", "data", "event", "payload", "common",
 
 
 def _resolve_minecraft_bind_host(environ=None):
-    """Bind the Minecraft WebSocket to LAN interfaces by default.
-
-    Dashboard HTTP remains loopback-only; this setting applies only to the
-    Minecraft WebSocket listener so another device on the same Wi-Fi can use
-    the displayed LAN /connect address.
-    """
+    """Keep Android WebSocket local-only; Windows may accept LAN clients."""
     source = os.environ if environ is None else environ
-    configured = str(source.get("VOXELLIVE_MC_HOST", "0.0.0.0")).strip()
-    return configured or "0.0.0.0"
+    default_host = "0.0.0.0" if source.get("VOXELLIVE_DESKTOP") == "1" else "127.0.0.1"
+    configured = str(source.get("VOXELLIVE_MC_HOST", default_host)).strip()
+    return configured or default_host
 
 
 def _positive_amount(value):
@@ -522,6 +556,8 @@ class _AndroidStatusBridge:
             "tiktok_connected": tiktok_status == "connected",
             "minecraft_connected": minecraft_connected,
             "finity_connected": finity_connected,
+            "minecraft_ws_listening": bool(_MC_WS_LISTENER_READY),
+            "minecraft_ws_port": int(MINECRAFT_PORT),
         }
 
     def start(self, backend):
@@ -1377,10 +1413,9 @@ def start(runtime_dir: str, dependencies_dir: str, data_dir: str) -> str:
 
     Path(data_path).mkdir(parents=True, exist_ok=True)
     os.environ["VOXELLIVE_DATA_DIR"] = data_path
-
-    patched_connect_commands = _patch_minecraft_connect_commands(runtime_path)
-    if patched_connect_commands:
-        print(f"VoxelLive: memperbarui {patched_connect_commands} instruksi /connect ke format host:port", flush=True)
+    global MINECRAFT_PORT, _MC_WS_LISTENER_READY
+    MINECRAFT_PORT = _select_available_minecraft_port()
+    _MC_WS_LISTENER_READY = False
 
     for search_path in (dependency_path, runtime_path):
         if search_path in sys.path:
@@ -1426,6 +1461,17 @@ def start(runtime_dir: str, dependencies_dir: str, data_dir: str) -> str:
         return "127.0.0.1"
 
     server.get_lan_ip = _get_minecraft_connect_host
+    connect_host = server.get_lan_ip()
+    patched_connect_commands = _patch_minecraft_connect_commands(
+        runtime_path, connect_host, MINECRAFT_PORT
+    )
+    print(
+        f"VoxelLive WebSocket command: /connect {connect_host}:{MINECRAFT_PORT} "
+        f"(bind {minecraft_host}:{MINECRAFT_PORT})",
+        flush=True,
+    )
+    if patched_connect_commands:
+        print(f"VoxelLive: memperbarui {patched_connect_commands} instruksi /connect", flush=True)
 
     # Runtime patches only extend command placeholders and Follow command handling.
     # Original TikTok, presets, dashboard, and Minecraft WebSocket backend remain intact.
@@ -1459,6 +1505,14 @@ def start(runtime_dir: str, dependencies_dir: str, data_dir: str) -> str:
             + str(signature)
         )
 
+    _MC_WS_LISTENER_READY = _wait_for_minecraft_ws_listener(MINECRAFT_PORT)
+    listener_state = "LISTENING" if _MC_WS_LISTENER_READY else "NOT LISTENING"
+    print(
+        f"VoxelLive Minecraft WebSocket {listener_state} at "
+        f"{minecraft_host}:{MINECRAFT_PORT}",
+        flush=True,
+    )
+
     _AUTO_CONNECT.restore_after_server_start()
     try:
         _ANDROID_STATUS_BRIDGE.start(server)
@@ -1469,4 +1523,5 @@ def start(runtime_dir: str, dependencies_dir: str, data_dir: str) -> str:
 
     return f"VoxelLive ready: HTTP {LOCAL_HOST}:{DASHBOARD_PORT}, " \
            f"Minecraft WebSocket {minecraft_host}:{MINECRAFT_PORT}, " \
-           f"connect host {server.get_lan_ip()}"
+           f"connect command /connect {connect_host}:{MINECRAFT_PORT}, " \
+           f"listener {'ready' if _MC_WS_LISTENER_READY else 'not detected'}"
