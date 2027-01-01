@@ -557,67 +557,62 @@ class _AndroidStatusBridge:
         finity_connected = bool(event_system.EVENT_SYSTEM.backend is not None and event_system.EVENT_SYSTEM._patched)
         diagnostics = getattr(backend, "voxellive_ws_diagnostics", {}) or {}
         diagnostics_lock = getattr(backend, "voxellive_ws_diagnostics_lock", None)
+        diagnostic_keys = (
+            "tcp_accept_count", "empty_connection_count", "no_data_connection_count",
+            "pre_http_data_connection_count", "data_received_chunks", "data_received_bytes",
+            "last_connection_data_bytes", "raw_capture_bytes", "raw_capture_truncated",
+            "http_header_complete", "wire_request_method", "wire_request_path",
+            "wire_request_http_version", "wire_request_header_names",
+            "wire_request_header_bytes", "wire_request_extra_bytes",
+            "wire_request_upgrade", "wire_request_connection", "wire_request_version",
+            "wire_request_content_length", "wire_request_transfer_encoding",
+            "wire_ws_frame_present", "wire_ws_frame_fin", "wire_ws_frame_opcode",
+            "wire_ws_frame_masked", "wire_ws_frame_payload_length",
+            "wire_ws_frame_complete", "wire_ws_close_code", "wire_ws_close_code_valid",
+            "request_count", "process_request_count", "rejected_count", "last_tcp_peer",
+            "last_request_path", "last_request_upgrade", "last_request_connection",
+            "last_request_version", "last_response_status", "last_response_reason",
+            "last_transport_error", "last_parser_error", "last_handshake_error",
+            "last_protocol_error", "last_protocol_error_stage", "last_protocol_state",
+            "last_received_close_code", "pre_handshake_error", "instrumentation_error",
+            "instrumentation_installed", "handshake_count", "active", "last_close_code",
+            "last_close_reason", "last_error",
+        )
+        defaults = {
+            key: (
+                False if key in {
+                    "raw_capture_truncated", "http_header_complete",
+                    "wire_ws_frame_present", "wire_ws_frame_fin",
+                    "wire_ws_frame_masked", "wire_ws_frame_complete",
+                    "wire_ws_close_code_valid", "instrumentation_installed", "active",
+                }
+                else -1 if key in {
+                    "wire_ws_frame_opcode", "wire_ws_frame_payload_length",
+                    "wire_ws_close_code", "last_response_status",
+                    "last_received_close_code", "last_close_code",
+                }
+                else "" if key in {
+                    "wire_request_method", "wire_request_path", "wire_request_http_version",
+                    "wire_request_header_names", "wire_request_upgrade",
+                    "wire_request_connection", "wire_request_version",
+                    "wire_request_content_length", "wire_request_transfer_encoding",
+                    "last_tcp_peer", "last_request_path", "last_request_upgrade",
+                    "last_request_connection", "last_request_version",
+                    "last_response_reason", "last_transport_error", "last_parser_error",
+                    "last_handshake_error", "last_protocol_error",
+                    "last_protocol_error_stage", "last_protocol_state",
+                    "pre_handshake_error", "instrumentation_error",
+                    "last_close_reason", "last_error",
+                }
+                else 0
+            )
+            for key in diagnostic_keys
+        }
         if diagnostics_lock is not None:
             with diagnostics_lock:
-                tcp_accept_count = int(diagnostics.get("tcp_accept_count", 0))
-                empty_connection_count = int(diagnostics.get("empty_connection_count", 0))
-                no_data_connection_count = int(diagnostics.get("no_data_connection_count", 0))
-                pre_http_data_connection_count = int(diagnostics.get("pre_http_data_connection_count", 0))
-                data_received_chunks = int(diagnostics.get("data_received_chunks", 0))
-                data_received_bytes = int(diagnostics.get("data_received_bytes", 0))
-                last_connection_data_bytes = int(diagnostics.get("last_connection_data_bytes", 0))
-                last_data_kind = str(diagnostics.get("last_data_kind", "NO_DATA"))[:40]
-                last_data_prefix_hex = str(diagnostics.get("last_data_prefix_hex", ""))[:32]
-                request_count = int(diagnostics.get("request_count", 0))
-                rejected_count = int(diagnostics.get("rejected_count", 0))
-                last_tcp_peer = str(diagnostics.get("last_tcp_peer", ""))[:100]
-                last_request_path = str(diagnostics.get("last_request_path", ""))[:120]
-                last_request_upgrade = str(diagnostics.get("last_request_upgrade", ""))[:120]
-                last_request_connection = str(diagnostics.get("last_request_connection", ""))[:120]
-                last_request_version = str(diagnostics.get("last_request_version", ""))[:40]
-                last_response_status = int(diagnostics.get("last_response_status", -1))
-                last_response_reason = str(diagnostics.get("last_response_reason", ""))[:120]
-                last_transport_error = str(diagnostics.get("last_transport_error", ""))[:160]
-                last_protocol_error = str(diagnostics.get("last_protocol_error", ""))[:240]
-                last_protocol_error_stage = str(diagnostics.get("last_protocol_error_stage", ""))[:40]
-                pre_handshake_error = str(diagnostics.get("pre_handshake_error", ""))[:160]
-                instrumentation_error = str(diagnostics.get("instrumentation_error", ""))[:160]
-                instrumentation_installed = bool(diagnostics.get("instrumentation_installed", False))
-                handshake_count = int(diagnostics.get("handshake_count", 0))
-                handshake_active = bool(diagnostics.get("active", False))
-                last_close_code = int(diagnostics.get("last_close_code", -1))
-                last_close_reason = str(diagnostics.get("last_close_reason", ""))[:120]
-                last_error = str(diagnostics.get("last_error", ""))[:160]
+                values = {key: diagnostics.get(key, defaults[key]) for key in diagnostic_keys}
         else:
-            tcp_accept_count = 0
-            empty_connection_count = 0
-            no_data_connection_count = 0
-            pre_http_data_connection_count = 0
-            data_received_chunks = 0
-            data_received_bytes = 0
-            last_connection_data_bytes = 0
-            last_data_kind = "NO_DATA"
-            last_data_prefix_hex = ""
-            request_count = 0
-            rejected_count = 0
-            last_tcp_peer = ""
-            last_request_path = ""
-            last_request_upgrade = ""
-            last_request_connection = ""
-            last_request_version = ""
-            last_response_status = -1
-            last_response_reason = ""
-            last_transport_error = ""
-            last_protocol_error = ""
-            last_protocol_error_stage = ""
-            pre_handshake_error = ""
-            instrumentation_error = ""
-            instrumentation_installed = False
-            handshake_count = 0
-            handshake_active = False
-            last_close_code = -1
-            last_close_reason = ""
-            last_error = ""
+            values = defaults
         return {
             "ok": True,
             "tiktok_connected": tiktok_status == "connected",
@@ -625,35 +620,7 @@ class _AndroidStatusBridge:
             "finity_connected": finity_connected,
             "minecraft_ws_listening": bool(_MC_WS_LISTENER_READY),
             "minecraft_ws_port": int(MINECRAFT_PORT),
-            "minecraft_ws_tcp_accept_count": tcp_accept_count,
-            "minecraft_ws_empty_connection_count": empty_connection_count,
-            "minecraft_ws_no_data_connection_count": no_data_connection_count,
-            "minecraft_ws_pre_http_data_connection_count": pre_http_data_connection_count,
-            "minecraft_ws_data_received_chunks": data_received_chunks,
-            "minecraft_ws_data_received_bytes": data_received_bytes,
-            "minecraft_ws_last_connection_data_bytes": last_connection_data_bytes,
-            "minecraft_ws_last_data_kind": last_data_kind,
-            "minecraft_ws_last_data_prefix_hex": last_data_prefix_hex,
-            "minecraft_ws_request_count": request_count,
-            "minecraft_ws_rejected_count": rejected_count,
-            "minecraft_ws_last_tcp_peer": last_tcp_peer,
-            "minecraft_ws_last_request_path": last_request_path,
-            "minecraft_ws_last_request_upgrade": last_request_upgrade,
-            "minecraft_ws_last_request_connection": last_request_connection,
-            "minecraft_ws_last_request_version": last_request_version,
-            "minecraft_ws_last_response_status": last_response_status,
-            "minecraft_ws_last_response_reason": last_response_reason,
-            "minecraft_ws_last_transport_error": last_transport_error,
-            "minecraft_ws_last_protocol_error": last_protocol_error,
-            "minecraft_ws_last_protocol_error_stage": last_protocol_error_stage,
-            "minecraft_ws_pre_handshake_error": pre_handshake_error,
-            "minecraft_ws_instrumentation_installed": instrumentation_installed,
-            "minecraft_ws_instrumentation_error": instrumentation_error,
-            "minecraft_ws_handshake_count": handshake_count,
-            "minecraft_ws_handshake_active": handshake_active,
-            "minecraft_ws_last_close_code": last_close_code,
-            "minecraft_ws_last_close_reason": last_close_reason,
-            "minecraft_ws_last_error": last_error,
+            **{"minecraft_ws_" + key: value for key, value in values.items()},
         }
 
     def start(self, backend):
