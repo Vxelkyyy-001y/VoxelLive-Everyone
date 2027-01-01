@@ -24,6 +24,9 @@ class FakeConnection:
     def connection_made(self, transport):
         self.transport = transport
 
+    def data_received(self, data):
+        self.last_data = data
+
     def connection_lost(self, exc):
         self.lost_error = exc
 
@@ -98,6 +101,11 @@ class WebSocketHandshakeDiagnosticsTests(unittest.TestCase):
         connection.connection_made(FakeTransport())
         self.assertEqual(diagnostics["tcp_accept_count"], 1)
 
+        connection.data_received(b"GET / HTTP/1.1\\r\\n")
+        self.assertEqual(diagnostics["data_received_chunks"], 1)
+        self.assertGreater(diagnostics["data_received_bytes"], 0)
+        self.assertEqual(diagnostics["last_data_kind"], "HTTP_GET")
+
         result = asyncio.run(kwargs["process_request"](connection, FakeRequest()))
         self.assertIsNone(result)
         self.assertEqual(diagnostics["request_count"], 1)
@@ -130,11 +138,21 @@ class WebSocketHandshakeDiagnosticsTests(unittest.TestCase):
         self.assertEqual(diagnostics["tcp_accept_count"], 1)
         self.assertEqual(diagnostics["request_count"], 0)
         self.assertEqual(diagnostics["empty_connection_count"], 1)
+        self.assertEqual(diagnostics["no_data_connection_count"], 1)
+        self.assertEqual(diagnostics["pre_http_data_connection_count"], 0)
+        self.assertEqual(diagnostics["last_data_kind"], "NO_DATA")
 
     def test_status_snapshot_exposes_diagnostic_stages(self):
         diagnostics = {
             "tcp_accept_count": 4,
             "empty_connection_count": 1,
+            "no_data_connection_count": 1,
+            "pre_http_data_connection_count": 2,
+            "data_received_chunks": 3,
+            "data_received_bytes": 64,
+            "last_connection_data_bytes": 48,
+            "last_data_kind": "HTTP_GET",
+            "last_data_prefix_hex": "47455420",
             "request_count": 2,
             "rejected_count": 1,
             "last_tcp_peer": "127.0.0.1",
@@ -165,6 +183,12 @@ class WebSocketHandshakeDiagnosticsTests(unittest.TestCase):
 
         self.assertEqual(snapshot["minecraft_ws_tcp_accept_count"], 4)
         self.assertEqual(snapshot["minecraft_ws_empty_connection_count"], 1)
+        self.assertEqual(snapshot["minecraft_ws_no_data_connection_count"], 1)
+        self.assertEqual(snapshot["minecraft_ws_pre_http_data_connection_count"], 2)
+        self.assertEqual(snapshot["minecraft_ws_data_received_chunks"], 3)
+        self.assertEqual(snapshot["minecraft_ws_data_received_bytes"], 64)
+        self.assertEqual(snapshot["minecraft_ws_last_data_kind"], "HTTP_GET")
+        self.assertEqual(snapshot["minecraft_ws_last_data_prefix_hex"], "47455420")
         self.assertEqual(snapshot["minecraft_ws_request_count"], 2)
         self.assertEqual(snapshot["minecraft_ws_rejected_count"], 1)
         self.assertEqual(snapshot["minecraft_ws_last_response_status"], 400)
