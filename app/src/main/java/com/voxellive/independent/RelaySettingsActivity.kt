@@ -35,7 +35,7 @@ class RelaySettingsActivity : Activity() {
             setBackgroundColor(Color.rgb(12, 16, 32))
         }
         val scroll = ScrollView(this).apply {
-            fillViewport = true
+            isFillViewport = true
             addView(page)
         }
 
