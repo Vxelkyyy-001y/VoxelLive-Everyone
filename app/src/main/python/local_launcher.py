@@ -19,6 +19,7 @@ from pathlib import Path
 import event_system
 import ws_fix
 import gift_overlay
+import relay_client
 import socket
 
 LOCAL_HOST = "127.0.0.1"
@@ -31,6 +32,7 @@ _CONNECT_COMMAND_PATTERN = re.compile(
 )
 _WEB_TEXT_SUFFIXES = {".html", ".js", ".css"}
 _MC_WS_LISTENER_READY = False
+_RELAY_CLIENT = relay_client.RelayClient()
 
 
 def _select_available_minecraft_port(bind_host=None, preferred_port=6464, max_attempts=512):
@@ -620,6 +622,7 @@ class _AndroidStatusBridge:
             "finity_connected": finity_connected,
             "minecraft_ws_listening": bool(_MC_WS_LISTENER_READY),
             "minecraft_ws_port": int(MINECRAFT_PORT),
+            "relay_connector": _RELAY_CLIENT.snapshot(),
             **{"minecraft_ws_" + key: value for key, value in values.items()},
         }
 
@@ -1569,6 +1572,8 @@ def start(runtime_dir: str, dependencies_dir: str, data_dir: str) -> str:
         )
 
     _MC_WS_LISTENER_READY = _wait_for_minecraft_ws_listener(MINECRAFT_PORT)
+    # The connector waits for relay_config.json; it never replaces the local MC server.
+    _RELAY_CLIENT.start(data_path, MINECRAFT_PORT)
     listener_state = "LISTENING" if _MC_WS_LISTENER_READY else "NOT LISTENING"
     print(
         f"VoxelLive Minecraft WebSocket {listener_state} at "
