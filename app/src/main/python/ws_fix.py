@@ -27,23 +27,6 @@ def _instrument_connection_class(base_class, diagnostics, diagnostics_lock):
             print("VoxelLive WS: TCP accepted peer=%r" % (peer,), flush=True)
             return result
 
-        def data_received(self, data):
-            chunk = bytes(data)
-            self._voxellive_connection_bytes += len(chunk)
-            if len(self._voxellive_first_data) < 16 and chunk:
-                remaining = 16 - len(self._voxellive_first_data)
-                self._voxellive_first_data.extend(chunk[:remaining])
-
-            prefix = bytes(self._voxellive_first_data)
-            data_kind = _classify_raw_prefix(prefix)
-            with diagnostics_lock:
-                diagnostics["data_received_chunks"] += 1
-                diagnostics["data_received_bytes"] += len(chunk)
-                diagnostics["last_connection_data_bytes"] = self._voxellive_connection_bytes
-                diagnostics["last_data_kind"] = data_kind
-                diagnostics["last_data_prefix_hex"] = prefix.hex()
-            return super().data_received(data)
-
         def _capture_protocol_error(self, stage):
             protocol = getattr(self, "protocol", None)
             handshake_error = getattr(protocol, "handshake_exc", None)
