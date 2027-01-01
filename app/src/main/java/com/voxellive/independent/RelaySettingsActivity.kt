@@ -176,7 +176,7 @@ class RelaySettingsActivity : Activity() {
             }
         } catch (error: Exception) {
             statusText.setTextColor(Color.rgb(255, 145, 145))
-            statusText.text = "Gagal menyimpan pengaturan: \${error.javaClass.simpleName}"
+            statusText.text = "Gagal menyimpan pengaturan: ${error.javaClass.simpleName}"
         }
     }
 
