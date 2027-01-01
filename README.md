@@ -1,4 +1,4 @@
-# VoxelLive 4.0.4 — Android + Windows Desktop
+# VoxelLive 4.0.5 — Android + Windows Desktop
 
 Satu repository menghasilkan dua aplikasi terpisah: **VoxelLive Android (APK)** dan **VoxelLive Windows Desktop (EXE)**. Windows Bridge lama sudah dikeluarkan. Fitur lain dari source 3.3.1 dipertahankan sejauh tetap relevan, termasuk Gift Catalog, Gift Rules, Follow Mapping, Preset Manager, LIVE Auto Connect, Real Chat, notifikasi Finity, dan Minecraft WebSocket.
 
@@ -16,18 +16,18 @@ Satu repository menghasilkan dua aplikasi terpisah: **VoxelLive Android (APK)** 
 
 ### VoxelLive Android
 
-VoxelLive dan Minecraft berjalan pada HP yang sama. Setelah VoxelLive aktif, jalankan di chat Minecraft. Gunakan format host:port Minecraft Bedrock berikut (tanpa awalan `ws://`):
+VoxelLive dan Minecraft berjalan pada HP yang sama. Android mengikat WebSocket hanya ke loopback HP dan memilih port yang tersedia mulai dari 6464 agar tidak bertabrakan dengan layanan lokal lain. Gunakan perintah host:port yang ditampilkan VoxelLive (tanpa awalan `ws://`), misalnya:
 
 ```mcfunction
-/connect localhost:6464
+/connect localhost:<port-aktif>
 ```
 
 ### VoxelLive Windows
 
-VoxelLive berjalan di laptop Windows dan menjalankan WebSocket Server pada alamat LAN laptop, port `6464`. Minecraft tetap dimainkan di HP. Laptop dan HP harus berada di Wi-Fi/LAN yang sama. Dashboard Windows menampilkan alamat `/connect` yang sesuai, misalnya:
+VoxelLive berjalan di laptop Windows dan menjalankan WebSocket Server pada alamat LAN laptop. Port bebas dipilih otomatis mulai dari 6464; Minecraft tetap dimainkan di HP dan kedua perangkat harus berada di Wi-Fi/LAN yang sama. EXE menampilkan alamat `/connect` beserta port aktif, misalnya:
 
 ```mcfunction
-/connect 192.168.1.5:6464
+/connect 192.168.1.5:<port-aktif>
 ```
 
 IP tersebut hanya contoh; gunakan alamat yang ditampilkan aplikasi. Windows Firewall harus mengizinkan VoxelLive pada jaringan Private. Jangan membuka atau meneruskan port `6464` ke internet publik.
