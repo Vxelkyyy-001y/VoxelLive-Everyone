@@ -37,6 +37,11 @@ class VoxelLiveService : Service() {
     @Volatile private var minecraftConnected = false
     @Volatile private var minecraftWsListening = false
     @Volatile private var minecraftWsPort = 0
+    @Volatile private var minecraftWsHandshakeCount = 0
+    @Volatile private var minecraftWsHandshakeActive = false
+    @Volatile private var minecraftWsLastCloseCode = -1
+    @Volatile private var minecraftWsLastCloseReason = ""
+    @Volatile private var minecraftWsLastError = ""
     @Volatile private var finityConnected = false
 
     private val statusPoller = object : Runnable {
@@ -118,6 +123,11 @@ class VoxelLiveService : Service() {
             var nextMinecraft = false
             var nextMinecraftWsListening = false
             var nextMinecraftWsPort = 0
+            var nextMinecraftWsHandshakeCount = 0
+            var nextMinecraftWsHandshakeActive = false
+            var nextMinecraftWsLastCloseCode = -1
+            var nextMinecraftWsLastCloseReason = ""
+            var nextMinecraftWsLastError = ""
             var nextFinity = false
             var receivedStatus = false
             var connection: HttpURLConnection? = null
@@ -136,6 +146,11 @@ class VoxelLiveService : Service() {
                         nextMinecraft = json.optBoolean("minecraft_connected", false)
                         nextMinecraftWsListening = json.optBoolean("minecraft_ws_listening", false)
                         nextMinecraftWsPort = json.optInt("minecraft_ws_port", 0)
+                        nextMinecraftWsHandshakeCount = json.optInt("minecraft_ws_handshake_count", 0)
+                        nextMinecraftWsHandshakeActive = json.optBoolean("minecraft_ws_handshake_active", false)
+                        nextMinecraftWsLastCloseCode = json.optInt("minecraft_ws_last_close_code", -1)
+                        nextMinecraftWsLastCloseReason = json.optString("minecraft_ws_last_close_reason", "")
+                        nextMinecraftWsLastError = json.optString("minecraft_ws_last_error", "")
                         nextFinity = json.optBoolean("finity_connected", false)
                         receivedStatus = true
                     }
@@ -153,17 +168,32 @@ class VoxelLiveService : Service() {
                 val finalMinecraft = receivedStatus && nextMinecraft
                 val finalMinecraftWsListening = receivedStatus && nextMinecraftWsListening
                 val finalMinecraftWsPort = if (receivedStatus) nextMinecraftWsPort else 0
+                val finalMinecraftWsHandshakeCount = if (receivedStatus) nextMinecraftWsHandshakeCount else 0
+                val finalMinecraftWsHandshakeActive = receivedStatus && nextMinecraftWsHandshakeActive
+                val finalMinecraftWsLastCloseCode = if (receivedStatus) nextMinecraftWsLastCloseCode else -1
+                val finalMinecraftWsLastCloseReason = if (receivedStatus) nextMinecraftWsLastCloseReason else ""
+                val finalMinecraftWsLastError = if (receivedStatus) nextMinecraftWsLastError else ""
                 val finalFinity = receivedStatus && nextFinity
                 if (tiktokConnected != finalTikTok ||
                     minecraftConnected != finalMinecraft ||
                     minecraftWsListening != finalMinecraftWsListening ||
                     minecraftWsPort != finalMinecraftWsPort ||
+                    minecraftWsHandshakeCount != finalMinecraftWsHandshakeCount ||
+                    minecraftWsHandshakeActive != finalMinecraftWsHandshakeActive ||
+                    minecraftWsLastCloseCode != finalMinecraftWsLastCloseCode ||
+                    minecraftWsLastCloseReason != finalMinecraftWsLastCloseReason ||
+                    minecraftWsLastError != finalMinecraftWsLastError ||
                     finityConnected != finalFinity
                 ) {
                     tiktokConnected = finalTikTok
                     minecraftConnected = finalMinecraft
                     minecraftWsListening = finalMinecraftWsListening
                     minecraftWsPort = finalMinecraftWsPort
+                    minecraftWsHandshakeCount = finalMinecraftWsHandshakeCount
+                    minecraftWsHandshakeActive = finalMinecraftWsHandshakeActive
+                    minecraftWsLastCloseCode = finalMinecraftWsLastCloseCode
+                    minecraftWsLastCloseReason = finalMinecraftWsLastCloseReason
+                    minecraftWsLastError = finalMinecraftWsLastError
                     finityConnected = finalFinity
                     updateNotification()
                 }
@@ -222,8 +252,16 @@ class VoxelLiveService : Service() {
         val wsState = if (minecraftWsListening) "🟢 LISTENING" else "🔴 NOT LISTENING"
         val wsLine = "WebSocket Server: $wsState" +
             if (minecraftWsPort > 0) " · /connect localhost:$minecraftWsPort" else ""
+        val handshakeLine = when {
+            minecraftWsHandshakeActive -> "MC WebSocket handshake: ACTIVE"
+            minecraftWsHandshakeCount == 0 -> "MC WebSocket handshake: NOT RECEIVED"
+            minecraftWsLastError.isNotBlank() -> "MC WebSocket error: $minecraftWsLastError"
+            minecraftWsLastCloseCode >= 0 -> "MC WebSocket closed: code $minecraftWsLastCloseCode" +
+                if (minecraftWsLastCloseReason.isNotBlank()) " · $minecraftWsLastCloseReason" else ""
+            else -> "MC WebSocket handshake accepted: $minecraftWsHandshakeCount"
+        }
         val combinedText = "TikTok: ${if (tiktokConnected) "ON" else "OFF"} · MC: ${if (minecraftConnected) "ON" else "OFF"} · WS: ${if (minecraftWsListening) "ON" else "OFF"}"
-        val expandedText = "$tiktokLine\n$minecraftLine\n$finityLine\n$wsLine"
+        val expandedText = "$tiktokLine\n$minecraftLine\n$finityLine\n$wsLine\n$handshakeLine"
         val stopRuntimeIntent = Intent(this, VoxelLiveService::class.java).apply {
             action = ACTION_STOP
         }
