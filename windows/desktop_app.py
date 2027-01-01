@@ -17,7 +17,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-APP_VERSION = "4.0.3"
+APP_VERSION = "4.0.4"
 DASHBOARD_URL = "http://127.0.0.1:8766/"
 
 
