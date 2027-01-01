@@ -555,6 +555,21 @@ class _AndroidStatusBridge:
         except Exception:
             minecraft_connected = False
         finity_connected = bool(event_system.EVENT_SYSTEM.backend is not None and event_system.EVENT_SYSTEM._patched)
+        diagnostics = getattr(backend, "voxellive_ws_diagnostics", {}) or {}
+        diagnostics_lock = getattr(backend, "voxellive_ws_diagnostics_lock", None)
+        if diagnostics_lock is not None:
+            with diagnostics_lock:
+                handshake_count = int(diagnostics.get("handshake_count", 0))
+                handshake_active = bool(diagnostics.get("active", False))
+                last_close_code = int(diagnostics.get("last_close_code", -1))
+                last_close_reason = str(diagnostics.get("last_close_reason", ""))[:120]
+                last_error = str(diagnostics.get("last_error", ""))[:160]
+        else:
+            handshake_count = 0
+            handshake_active = False
+            last_close_code = -1
+            last_close_reason = ""
+            last_error = ""
         return {
             "ok": True,
             "tiktok_connected": tiktok_status == "connected",
@@ -562,6 +577,11 @@ class _AndroidStatusBridge:
             "finity_connected": finity_connected,
             "minecraft_ws_listening": bool(_MC_WS_LISTENER_READY),
             "minecraft_ws_port": int(MINECRAFT_PORT),
+            "minecraft_ws_handshake_count": handshake_count,
+            "minecraft_ws_handshake_active": handshake_active,
+            "minecraft_ws_last_close_code": last_close_code,
+            "minecraft_ws_last_close_reason": last_close_reason,
+            "minecraft_ws_last_error": last_error,
         }
 
     def start(self, backend):
