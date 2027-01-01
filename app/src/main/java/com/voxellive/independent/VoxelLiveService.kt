@@ -221,7 +221,7 @@ class VoxelLiveService : Service() {
         val finityLine = statusText("Finity", finityConnected)
         val wsState = if (minecraftWsListening) "🟢 LISTENING" else "🔴 NOT LISTENING"
         val wsLine = "WebSocket Server: $wsState" +
-            if (minecraftWsPort > 0) " · /connect 127.0.0.1:$minecraftWsPort" else ""
+            if (minecraftWsPort > 0) " · /connect localhost:$minecraftWsPort" else ""
         val combinedText = "TikTok: ${if (tiktokConnected) "ON" else "OFF"} · MC: ${if (minecraftConnected) "ON" else "OFF"} · WS: ${if (minecraftWsListening) "ON" else "OFF"}"
         val expandedText = "$tiktokLine\n$minecraftLine\n$finityLine\n$wsLine"
         val stopRuntimeIntent = Intent(this, VoxelLiveService::class.java).apply {
