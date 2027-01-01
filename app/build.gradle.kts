@@ -14,8 +14,8 @@ android {
         applicationId = "com.voxellive.independent"
         minSdk = 24
         targetSdk = 36
-        versionCode = 408
-        versionName = "4.0.8"
+        versionCode = 409
+        versionName = "4.0.9"
 
         ndk {
             // The uploaded reference APK contains the Python 3.14 arm64 runtime only.
