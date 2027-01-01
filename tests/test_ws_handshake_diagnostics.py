@@ -22,22 +22,29 @@ class FakeTransport:
 
 class FakeConnection:
     def __init__(self):
-        self.protocol = SimpleNamespace(handshake_exc=None, parser_exc=None)
+        self.protocol = SimpleNamespace(
+            handshake_exc=None,
+            parser_exc=None,
+            state=SimpleNamespace(name="CONNECTING"),
+            close_rcvd=None,
+        )
 
     def connection_made(self, transport):
         self.transport = transport
 
     def data_received(self, data):
         self.last_data = data
-        if bytes(data).startswith(b"GET "):
-            self.protocol.handshake_exc = ValueError("simulated malformed HTTP header")
+
+    def process_event(self, event):
+        self.request = event
+        return event
 
     def connection_lost(self, exc):
         self.lost_error = exc
 
 
 class FakeRequest:
-    path = "/"
+    path = "/?private=do-not-expose"
 
     class Headers(dict):
         pass
@@ -46,6 +53,8 @@ class FakeRequest:
         "Upgrade": "websocket",
         "Connection": "Upgrade",
         "Sec-WebSocket-Version": "13",
+        "Cookie": "secret-cookie",
+        "Authorization": "Bearer secret-token",
     })
 
 
@@ -94,32 +103,33 @@ class WebSocketHandshakeDiagnosticsTests(unittest.TestCase):
         self.server = FakeServer()
         ws_fix.apply(self.server)
 
-    def test_counts_tcp_accept_http_request_and_rejected_upgrade(self):
+    def test_parsed_request_is_counted_before_process_request(self):
         with patch.dict(sys.modules, install_fake_websockets()):
             self.server.serve("127.0.0.1", 6464)
 
         kwargs = self.server.serve_kwargs
         diagnostics = self.server.voxellive_ws_diagnostics
-        self.assertTrue(diagnostics["instrumentation_installed"])
-
         connection = kwargs["create_connection"]()
         connection.connection_made(FakeTransport())
-        self.assertEqual(diagnostics["tcp_accept_count"], 1)
+        connection.data_received(
+            b"GET /?private=secret HTTP/1.1\r\n"
+            b"Upgrade: websocket\r\nConnection: Upgrade\r\n\r\n"
+        )
+        connection.process_event(FakeRequest())
 
-        connection.data_received(b"GET / HTTP/1.1\\r\\n")
-        self.assertEqual(diagnostics["data_received_chunks"], 1)
-        self.assertGreater(diagnostics["data_received_bytes"], 0)
-        self.assertEqual(diagnostics["last_data_kind"], "HTTP_GET")
-        self.assertIn("ValueError: simulated malformed HTTP header", diagnostics["last_protocol_error"])
-        self.assertEqual(diagnostics["last_protocol_error_stage"], "data_received")
+        self.assertEqual(diagnostics["tcp_accept_count"], 1)
+        self.assertEqual(diagnostics["request_count"], 1)
+        self.assertEqual(diagnostics["last_request_path"], "/")
+        self.assertEqual(diagnostics["process_request_count"], 0)
 
         result = asyncio.run(kwargs["process_request"](connection, FakeRequest()))
         self.assertIsNone(result)
         self.assertEqual(diagnostics["request_count"], 1)
-        self.assertEqual(diagnostics["last_request_path"], "/")
+        self.assertEqual(diagnostics["process_request_count"], 1)
         self.assertEqual(diagnostics["last_request_upgrade"], "websocket")
         self.assertEqual(diagnostics["last_request_connection"], "Upgrade")
         self.assertEqual(diagnostics["last_request_version"], "13")
+        self.assertNotIn("secret", repr(diagnostics).lower())
 
         asyncio.run(
             kwargs["process_response"](
@@ -147,55 +157,46 @@ class WebSocketHandshakeDiagnosticsTests(unittest.TestCase):
         self.assertEqual(diagnostics["empty_connection_count"], 1)
         self.assertEqual(diagnostics["no_data_connection_count"], 1)
         self.assertEqual(diagnostics["pre_http_data_connection_count"], 0)
-        self.assertEqual(diagnostics["last_data_kind"], "NO_DATA")
 
-    def test_bytes_received_but_http_request_not_parsed_is_distinguished(self):
+    def test_bytes_without_parsed_request_are_counted(self):
         with patch.dict(sys.modules, install_fake_websockets()):
             self.server.serve("127.0.0.1", 6464)
 
         connection = self.server.serve_kwargs["create_connection"]()
         connection.connection_made(FakeTransport())
-        connection.data_received(b"\x16\x03\x01\x00\x10")
+        connection.data_received(b"GET / HTTP/1.1\r\n")
         connection.connection_lost(None)
 
         diagnostics = self.server.voxellive_ws_diagnostics
-        self.assertEqual(diagnostics["data_received_bytes"], 5)
-        self.assertEqual(diagnostics["last_data_kind"], "NON_HTTP_OR_UNKNOWN")
+        self.assertEqual(diagnostics["data_received_bytes"], len(b"GET / HTTP/1.1\r\n"))
+        self.assertEqual(diagnostics["request_count"], 0)
         self.assertEqual(diagnostics["pre_http_data_connection_count"], 1)
         self.assertEqual(diagnostics["no_data_connection_count"], 0)
-        self.assertEqual(diagnostics["request_count"], 0)
 
-    def test_status_snapshot_exposes_diagnostic_stages(self):
+    def test_status_snapshot_exposes_safe_request_and_frame_fields(self):
         diagnostics = {
-            "tcp_accept_count": 4,
-            "empty_connection_count": 1,
-            "no_data_connection_count": 1,
-            "pre_http_data_connection_count": 2,
-            "data_received_chunks": 3,
-            "data_received_bytes": 64,
-            "last_connection_data_bytes": 48,
-            "last_data_kind": "HTTP_GET",
-            "last_data_prefix_hex": "47455420",
-            "request_count": 2,
-            "rejected_count": 1,
-            "last_tcp_peer": "127.0.0.1",
-            "last_request_path": "/",
-            "last_request_upgrade": "websocket",
-            "last_request_connection": "Upgrade",
-            "last_request_version": "13",
-            "last_response_status": 400,
-            "last_response_reason": "Bad Request",
-            "last_transport_error": "",
-            "last_protocol_error": "InvalidMessage: did not receive a valid HTTP request",
-            "last_protocol_error_stage": "data_received",
-            "pre_handshake_error": "",
-            "instrumentation_error": "",
-            "instrumentation_installed": True,
-            "handshake_count": 0,
-            "active": False,
-            "last_close_code": -1,
-            "last_close_reason": "",
-            "last_error": "",
+            "tcp_accept_count": 2,
+            "request_count": 1,
+            "process_request_count": 0,
+            "raw_capture_bytes": 162,
+            "http_header_complete": True,
+            "wire_request_method": "GET",
+            "wire_request_path": "/",
+            "wire_request_http_version": "HTTP/1.1",
+            "wire_request_header_names": "connection,host,upgrade",
+            "wire_request_header_bytes": 162,
+            "wire_request_extra_bytes": 0,
+            "wire_request_upgrade": "websocket",
+            "wire_request_connection": "Upgrade",
+            "wire_request_version": "13",
+            "wire_ws_frame_present": True,
+            "wire_ws_frame_opcode": 8,
+            "wire_ws_frame_masked": True,
+            "wire_ws_frame_payload_length": 2,
+            "wire_ws_close_code": 1005,
+            "wire_ws_close_code_valid": False,
+            "last_protocol_error": "ProtocolError: invalid status code",
+            "last_protocol_error_stage": "connection_lost",
         }
         backend = SimpleNamespace(
             state={"tiktok_status": "disconnected", "minecraft_connected": False},
@@ -206,23 +207,16 @@ class WebSocketHandshakeDiagnosticsTests(unittest.TestCase):
         bridge.server = backend
         snapshot = bridge._snapshot()
 
-        self.assertEqual(snapshot["minecraft_ws_tcp_accept_count"], 4)
-        self.assertEqual(snapshot["minecraft_ws_empty_connection_count"], 1)
-        self.assertEqual(snapshot["minecraft_ws_no_data_connection_count"], 1)
-        self.assertEqual(snapshot["minecraft_ws_pre_http_data_connection_count"], 2)
-        self.assertEqual(snapshot["minecraft_ws_data_received_chunks"], 3)
-        self.assertEqual(snapshot["minecraft_ws_data_received_bytes"], 64)
-        self.assertEqual(snapshot["minecraft_ws_last_data_kind"], "HTTP_GET")
-        self.assertEqual(snapshot["minecraft_ws_last_data_prefix_hex"], "47455420")
-        self.assertEqual(snapshot["minecraft_ws_request_count"], 2)
-        self.assertEqual(snapshot["minecraft_ws_rejected_count"], 1)
-        self.assertEqual(snapshot["minecraft_ws_last_response_status"], 400)
+        self.assertEqual(snapshot["minecraft_ws_tcp_accept_count"], 2)
+        self.assertEqual(snapshot["minecraft_ws_request_count"], 1)
+        self.assertEqual(snapshot["minecraft_ws_process_request_count"], 0)
+        self.assertEqual(snapshot["minecraft_ws_wire_request_path"], "/")
+        self.assertEqual(snapshot["minecraft_ws_wire_ws_close_code"], 1005)
+        self.assertFalse(snapshot["minecraft_ws_wire_ws_close_code_valid"])
         self.assertEqual(
             snapshot["minecraft_ws_last_protocol_error"],
-            "InvalidMessage: did not receive a valid HTTP request",
+            "ProtocolError: invalid status code",
         )
-        self.assertEqual(snapshot["minecraft_ws_last_protocol_error_stage"], "data_received")
-        self.assertTrue(snapshot["minecraft_ws_instrumentation_installed"])
 
 
 if __name__ == "__main__":
