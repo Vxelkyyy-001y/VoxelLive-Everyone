@@ -41,6 +41,7 @@ class MainActivity : Activity() {
     private lateinit var statusText: TextView
     private lateinit var retryButton: Button
     private lateinit var startupOverlay: LinearLayout
+    private lateinit var relayButton: Button
     private var attempts = 0
     @Volatile private var probeRunning = false
     private var pageLoaded = false
@@ -121,6 +122,7 @@ class MainActivity : Activity() {
                     retryButton.visibility = View.GONE
                     webView.visibility = View.VISIBLE
                     startupOverlay.visibility = View.GONE
+                    relayButton.visibility = View.VISIBLE
                 }
             }
         }
@@ -155,6 +157,23 @@ class MainActivity : Activity() {
         startupOverlay.addView(statusText, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 22 })
         startupOverlay.addView(retryButton, LinearLayout.LayoutParams(-2, -2).apply { topMargin = 18; gravity = Gravity.CENTER })
         root.addView(startupOverlay, FrameLayout.LayoutParams(-1, -1))
+
+        relayButton = Button(this).apply {
+            text = "RELAY"
+            visibility = View.GONE
+            textSize = 12f
+            setTextColor(Color.WHITE)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(103, 80, 255))
+            setPadding(20, 8, 20, 8)
+            setOnClickListener {
+                startActivity(Intent(this@MainActivity, RelaySettingsActivity::class.java))
+            }
+        }
+        root.addView(relayButton, FrameLayout.LayoutParams(-2, -2).apply {
+            gravity = Gravity.TOP or Gravity.END
+            topMargin = 12
+            marginEnd = 12
+        })
         setContentView(root)
         webView.visibility = View.GONE
     }
