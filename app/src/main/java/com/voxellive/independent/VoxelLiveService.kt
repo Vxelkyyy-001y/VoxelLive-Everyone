@@ -60,6 +60,8 @@ class VoxelLiveService : Service() {
     @Volatile private var minecraftWsLastResponseStatus = -1
     @Volatile private var minecraftWsLastResponseReason = ""
     @Volatile private var minecraftWsInstrumentationError = ""
+    @Volatile private var minecraftWsLastProtocolError = ""
+    @Volatile private var minecraftWsLastProtocolErrorStage = ""
     @Volatile private var finityConnected = false
 
     private val statusPoller = object : Runnable {
@@ -164,6 +166,8 @@ class VoxelLiveService : Service() {
             var nextMinecraftWsLastResponseStatus = -1
             var nextMinecraftWsLastResponseReason = ""
             var nextMinecraftWsInstrumentationError = ""
+            var nextMinecraftWsLastProtocolError = ""
+            var nextMinecraftWsLastProtocolErrorStage = ""
             var nextFinity = false
             var receivedStatus = false
             var connection: HttpURLConnection? = null
@@ -205,6 +209,8 @@ class VoxelLiveService : Service() {
                         nextMinecraftWsLastResponseStatus = json.optInt("minecraft_ws_last_response_status", -1)
                         nextMinecraftWsLastResponseReason = json.optString("minecraft_ws_last_response_reason", "")
                         nextMinecraftWsInstrumentationError = json.optString("minecraft_ws_instrumentation_error", "")
+                        nextMinecraftWsLastProtocolError = json.optString("minecraft_ws_last_protocol_error", "")
+                        nextMinecraftWsLastProtocolErrorStage = json.optString("minecraft_ws_last_protocol_error_stage", "")
                         nextFinity = json.optBoolean("finity_connected", false)
                         receivedStatus = true
                     }
@@ -245,6 +251,8 @@ class VoxelLiveService : Service() {
                 val finalMinecraftWsLastResponseStatus = if (receivedStatus) nextMinecraftWsLastResponseStatus else -1
                 val finalMinecraftWsLastResponseReason = if (receivedStatus) nextMinecraftWsLastResponseReason else ""
                 val finalMinecraftWsInstrumentationError = if (receivedStatus) nextMinecraftWsInstrumentationError else ""
+                val finalMinecraftWsLastProtocolError = if (receivedStatus) nextMinecraftWsLastProtocolError else ""
+                val finalMinecraftWsLastProtocolErrorStage = if (receivedStatus) nextMinecraftWsLastProtocolErrorStage else ""
                 val finalFinity = receivedStatus && nextFinity
                 if (tiktokConnected != finalTikTok ||
                     minecraftConnected != finalMinecraft ||
@@ -273,6 +281,8 @@ class VoxelLiveService : Service() {
                     minecraftWsLastResponseStatus != finalMinecraftWsLastResponseStatus ||
                     minecraftWsLastResponseReason != finalMinecraftWsLastResponseReason ||
                     minecraftWsInstrumentationError != finalMinecraftWsInstrumentationError ||
+                    minecraftWsLastProtocolError != finalMinecraftWsLastProtocolError ||
+                    minecraftWsLastProtocolErrorStage != finalMinecraftWsLastProtocolErrorStage ||
                     finityConnected != finalFinity
                 ) {
                     tiktokConnected = finalTikTok
@@ -302,6 +312,8 @@ class VoxelLiveService : Service() {
                     minecraftWsLastResponseStatus = finalMinecraftWsLastResponseStatus
                     minecraftWsLastResponseReason = finalMinecraftWsLastResponseReason
                     minecraftWsInstrumentationError = finalMinecraftWsInstrumentationError
+                    minecraftWsLastProtocolError = finalMinecraftWsLastProtocolError
+                    minecraftWsLastProtocolErrorStage = finalMinecraftWsLastProtocolErrorStage
                     finityConnected = finalFinity
                     updateNotification()
                 }
@@ -386,8 +398,13 @@ class VoxelLiveService : Service() {
         } else {
             ""
         }
+        val parserErrorLine = if (minecraftWsLastProtocolError.isNotBlank()) {
+            "MC WS parser error ($minecraftWsLastProtocolErrorStage): $minecraftWsLastProtocolError"
+        } else {
+            "MC WS parser error: NOT RECORDED"
+        }
         val combinedText = "TikTok: ${if (tiktokConnected) "ON" else "OFF"} · MC: ${if (minecraftConnected) "ON" else "OFF"} · WS: ${if (minecraftWsListening) "ON" else "OFF"}"
-        val expandedText = listOf(tiktokLine, minecraftLine, finityLine, wsLine, handshakeLine, stageLine, rawDataLine, earlyCloseLine, requestLine, responseLine, instrumentationLine)
+        val expandedText = listOf(tiktokLine, minecraftLine, finityLine, wsLine, handshakeLine, stageLine, rawDataLine, earlyCloseLine, requestLine, responseLine, instrumentationLine, parserErrorLine)
             .filter { it.isNotBlank() }
             .joinToString("\n")
         val stopRuntimeIntent = Intent(this, VoxelLiveService::class.java).apply {
