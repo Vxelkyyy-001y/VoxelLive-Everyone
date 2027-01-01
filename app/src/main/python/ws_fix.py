@@ -44,7 +44,47 @@ def _instrument_connection_class(base_class, diagnostics, diagnostics_lock):
                 diagnostics["last_data_prefix_hex"] = prefix.hex()
             return super().data_received(data)
 
+        def _capture_protocol_error(self, stage):
+            protocol = getattr(self, "protocol", None)
+            handshake_error = getattr(protocol, "handshake_exc", None)
+            parser_error = getattr(protocol, "parser_exc", None)
+            error_text = _exception_chain_text(handshake_error or parser_error)
+            if error_text:
+                with diagnostics_lock:
+                    diagnostics["last_protocol_error"] = error_text
+                    diagnostics["last_protocol_error_stage"] = stage
+                print(
+                    "VoxelLive WS: protocol parse error at %s: %s"
+                    % (stage, error_text),
+                    flush=True,
+                )
+
+        def data_received(self, data):
+            chunk = bytes(data)
+            self._voxellive_connection_bytes += len(chunk)
+            if len(self._voxellive_first_data) < 16 and chunk:
+                remaining = 16 - len(self._voxellive_first_data)
+                self._voxellive_first_data.extend(chunk[:remaining])
+
+            prefix = bytes(self._voxellive_first_data)
+            data_kind = _classify_raw_prefix(prefix)
+            with diagnostics_lock:
+                diagnostics["data_received_chunks"] += 1
+                diagnostics["data_received_bytes"] += len(chunk)
+                diagnostics["last_connection_data_bytes"] = self._voxellive_connection_bytes
+                diagnostics["last_data_kind"] = data_kind
+                diagnostics["last_data_prefix_hex"] = prefix.hex()
+            result = super().data_received(data)
+            self._capture_protocol_error("data_received")
+            return result
+
+        def eof_received(self):
+            result = super().eof_received()
+            self._capture_protocol_error("eof_received")
+            return result
+
         def connection_lost(self, exc):
+            self._capture_protocol_error("connection_lost")
             if not getattr(self, "_voxellive_request_seen", False):
                 connection_bytes = int(getattr(self, "_voxellive_connection_bytes", 0))
                 with diagnostics_lock:
@@ -76,6 +116,19 @@ def _header_value(headers, name):
         return str(headers.get(name, ""))[:120]
     except Exception:
         return ""
+
+
+def _exception_chain_text(exc):
+    if exc is None:
+        return ""
+    parts = []
+    seen = set()
+    current = exc
+    while current is not None and id(current) not in seen and len(parts) < 4:
+        seen.add(id(current))
+        parts.append("%s: %s" % (type(current).__name__, str(current)))
+        current = getattr(current, "__cause__", None) or getattr(current, "__context__", None)
+    return " <- ".join(parts)[:240]
 
 
 def _classify_raw_prefix(prefix):
@@ -121,6 +174,8 @@ def apply(server):
         "last_response_status": -1,
         "last_response_reason": "",
         "last_transport_error": "",
+        "last_protocol_error": "",
+        "last_protocol_error_stage": "",
         "pre_handshake_error": "",
         "instrumentation_error": "",
         "instrumentation_installed": False,
