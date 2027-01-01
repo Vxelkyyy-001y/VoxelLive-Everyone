@@ -42,6 +42,17 @@ class VoxelLiveService : Service() {
     @Volatile private var minecraftWsLastCloseCode = -1
     @Volatile private var minecraftWsLastCloseReason = ""
     @Volatile private var minecraftWsLastError = ""
+    @Volatile private var minecraftWsTcpAcceptCount = 0
+    @Volatile private var minecraftWsEmptyConnectionCount = 0
+    @Volatile private var minecraftWsRequestCount = 0
+    @Volatile private var minecraftWsRejectedCount = 0
+    @Volatile private var minecraftWsLastRequestPath = ""
+    @Volatile private var minecraftWsLastRequestUpgrade = ""
+    @Volatile private var minecraftWsLastRequestConnection = ""
+    @Volatile private var minecraftWsLastRequestVersion = ""
+    @Volatile private var minecraftWsLastResponseStatus = -1
+    @Volatile private var minecraftWsLastResponseReason = ""
+    @Volatile private var minecraftWsInstrumentationError = ""
     @Volatile private var finityConnected = false
 
     private val statusPoller = object : Runnable {
@@ -128,6 +139,17 @@ class VoxelLiveService : Service() {
             var nextMinecraftWsLastCloseCode = -1
             var nextMinecraftWsLastCloseReason = ""
             var nextMinecraftWsLastError = ""
+            var nextMinecraftWsTcpAcceptCount = 0
+            var nextMinecraftWsEmptyConnectionCount = 0
+            var nextMinecraftWsRequestCount = 0
+            var nextMinecraftWsRejectedCount = 0
+            var nextMinecraftWsLastRequestPath = ""
+            var nextMinecraftWsLastRequestUpgrade = ""
+            var nextMinecraftWsLastRequestConnection = ""
+            var nextMinecraftWsLastRequestVersion = ""
+            var nextMinecraftWsLastResponseStatus = -1
+            var nextMinecraftWsLastResponseReason = ""
+            var nextMinecraftWsInstrumentationError = ""
             var nextFinity = false
             var receivedStatus = false
             var connection: HttpURLConnection? = null
@@ -151,6 +173,17 @@ class VoxelLiveService : Service() {
                         nextMinecraftWsLastCloseCode = json.optInt("minecraft_ws_last_close_code", -1)
                         nextMinecraftWsLastCloseReason = json.optString("minecraft_ws_last_close_reason", "")
                         nextMinecraftWsLastError = json.optString("minecraft_ws_last_error", "")
+                        nextMinecraftWsTcpAcceptCount = json.optInt("minecraft_ws_tcp_accept_count", 0)
+                        nextMinecraftWsEmptyConnectionCount = json.optInt("minecraft_ws_empty_connection_count", 0)
+                        nextMinecraftWsRequestCount = json.optInt("minecraft_ws_request_count", 0)
+                        nextMinecraftWsRejectedCount = json.optInt("minecraft_ws_rejected_count", 0)
+                        nextMinecraftWsLastRequestPath = json.optString("minecraft_ws_last_request_path", "")
+                        nextMinecraftWsLastRequestUpgrade = json.optString("minecraft_ws_last_request_upgrade", "")
+                        nextMinecraftWsLastRequestConnection = json.optString("minecraft_ws_last_request_connection", "")
+                        nextMinecraftWsLastRequestVersion = json.optString("minecraft_ws_last_request_version", "")
+                        nextMinecraftWsLastResponseStatus = json.optInt("minecraft_ws_last_response_status", -1)
+                        nextMinecraftWsLastResponseReason = json.optString("minecraft_ws_last_response_reason", "")
+                        nextMinecraftWsInstrumentationError = json.optString("minecraft_ws_instrumentation_error", "")
                         nextFinity = json.optBoolean("finity_connected", false)
                         receivedStatus = true
                     }
@@ -173,6 +206,17 @@ class VoxelLiveService : Service() {
                 val finalMinecraftWsLastCloseCode = if (receivedStatus) nextMinecraftWsLastCloseCode else -1
                 val finalMinecraftWsLastCloseReason = if (receivedStatus) nextMinecraftWsLastCloseReason else ""
                 val finalMinecraftWsLastError = if (receivedStatus) nextMinecraftWsLastError else ""
+                val finalMinecraftWsTcpAcceptCount = if (receivedStatus) nextMinecraftWsTcpAcceptCount else 0
+                val finalMinecraftWsEmptyConnectionCount = if (receivedStatus) nextMinecraftWsEmptyConnectionCount else 0
+                val finalMinecraftWsRequestCount = if (receivedStatus) nextMinecraftWsRequestCount else 0
+                val finalMinecraftWsRejectedCount = if (receivedStatus) nextMinecraftWsRejectedCount else 0
+                val finalMinecraftWsLastRequestPath = if (receivedStatus) nextMinecraftWsLastRequestPath else ""
+                val finalMinecraftWsLastRequestUpgrade = if (receivedStatus) nextMinecraftWsLastRequestUpgrade else ""
+                val finalMinecraftWsLastRequestConnection = if (receivedStatus) nextMinecraftWsLastRequestConnection else ""
+                val finalMinecraftWsLastRequestVersion = if (receivedStatus) nextMinecraftWsLastRequestVersion else ""
+                val finalMinecraftWsLastResponseStatus = if (receivedStatus) nextMinecraftWsLastResponseStatus else -1
+                val finalMinecraftWsLastResponseReason = if (receivedStatus) nextMinecraftWsLastResponseReason else ""
+                val finalMinecraftWsInstrumentationError = if (receivedStatus) nextMinecraftWsInstrumentationError else ""
                 val finalFinity = receivedStatus && nextFinity
                 if (tiktokConnected != finalTikTok ||
                     minecraftConnected != finalMinecraft ||
@@ -183,6 +227,17 @@ class VoxelLiveService : Service() {
                     minecraftWsLastCloseCode != finalMinecraftWsLastCloseCode ||
                     minecraftWsLastCloseReason != finalMinecraftWsLastCloseReason ||
                     minecraftWsLastError != finalMinecraftWsLastError ||
+                    minecraftWsTcpAcceptCount != finalMinecraftWsTcpAcceptCount ||
+                    minecraftWsEmptyConnectionCount != finalMinecraftWsEmptyConnectionCount ||
+                    minecraftWsRequestCount != finalMinecraftWsRequestCount ||
+                    minecraftWsRejectedCount != finalMinecraftWsRejectedCount ||
+                    minecraftWsLastRequestPath != finalMinecraftWsLastRequestPath ||
+                    minecraftWsLastRequestUpgrade != finalMinecraftWsLastRequestUpgrade ||
+                    minecraftWsLastRequestConnection != finalMinecraftWsLastRequestConnection ||
+                    minecraftWsLastRequestVersion != finalMinecraftWsLastRequestVersion ||
+                    minecraftWsLastResponseStatus != finalMinecraftWsLastResponseStatus ||
+                    minecraftWsLastResponseReason != finalMinecraftWsLastResponseReason ||
+                    minecraftWsInstrumentationError != finalMinecraftWsInstrumentationError ||
                     finityConnected != finalFinity
                 ) {
                     tiktokConnected = finalTikTok
@@ -194,6 +249,17 @@ class VoxelLiveService : Service() {
                     minecraftWsLastCloseCode = finalMinecraftWsLastCloseCode
                     minecraftWsLastCloseReason = finalMinecraftWsLastCloseReason
                     minecraftWsLastError = finalMinecraftWsLastError
+                    minecraftWsTcpAcceptCount = finalMinecraftWsTcpAcceptCount
+                    minecraftWsEmptyConnectionCount = finalMinecraftWsEmptyConnectionCount
+                    minecraftWsRequestCount = finalMinecraftWsRequestCount
+                    minecraftWsRejectedCount = finalMinecraftWsRejectedCount
+                    minecraftWsLastRequestPath = finalMinecraftWsLastRequestPath
+                    minecraftWsLastRequestUpgrade = finalMinecraftWsLastRequestUpgrade
+                    minecraftWsLastRequestConnection = finalMinecraftWsLastRequestConnection
+                    minecraftWsLastRequestVersion = finalMinecraftWsLastRequestVersion
+                    minecraftWsLastResponseStatus = finalMinecraftWsLastResponseStatus
+                    minecraftWsLastResponseReason = finalMinecraftWsLastResponseReason
+                    minecraftWsInstrumentationError = finalMinecraftWsInstrumentationError
                     finityConnected = finalFinity
                     updateNotification()
                 }
@@ -260,8 +326,26 @@ class VoxelLiveService : Service() {
                 if (minecraftWsLastCloseReason.isNotBlank()) " · $minecraftWsLastCloseReason" else ""
             else -> "MC WebSocket handshake accepted: $minecraftWsHandshakeCount"
         }
+        val stageLine = "MC WS stages: TCP $minecraftWsTcpAcceptCount · HTTP $minecraftWsRequestCount · rejected $minecraftWsRejectedCount · empty $minecraftWsEmptyConnectionCount"
+        val requestLine = if (minecraftWsRequestCount > 0) {
+            "MC WS request: $minecraftWsLastRequestPath · Upgrade=$minecraftWsLastRequestUpgrade · Connection=$minecraftWsLastRequestConnection · Version=$minecraftWsLastRequestVersion"
+        } else {
+            "MC WS request: NOT RECEIVED"
+        }
+        val responseLine = if (minecraftWsLastResponseStatus >= 0) {
+            "MC WS HTTP response: $minecraftWsLastResponseStatus $minecraftWsLastResponseReason"
+        } else {
+            "MC WS HTTP response: NOT RECORDED"
+        }
+        val instrumentationLine = if (minecraftWsInstrumentationError.isNotBlank()) {
+            "MC WS diagnostics error: $minecraftWsInstrumentationError"
+        } else {
+            ""
+        }
         val combinedText = "TikTok: ${if (tiktokConnected) "ON" else "OFF"} · MC: ${if (minecraftConnected) "ON" else "OFF"} · WS: ${if (minecraftWsListening) "ON" else "OFF"}"
-        val expandedText = "$tiktokLine\n$minecraftLine\n$finityLine\n$wsLine\n$handshakeLine"
+        val expandedText = listOf(tiktokLine, minecraftLine, finityLine, wsLine, handshakeLine, stageLine, requestLine, responseLine, instrumentationLine)
+            .filter { it.isNotBlank() }
+            .joinToString("\n")
         val stopRuntimeIntent = Intent(this, VoxelLiveService::class.java).apply {
             action = ACTION_STOP
         }
