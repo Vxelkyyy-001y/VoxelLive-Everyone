@@ -21,11 +21,16 @@ class FakeTransport:
 
 
 class FakeConnection:
+    def __init__(self):
+        self.protocol = SimpleNamespace(handshake_exc=None, parser_exc=None)
+
     def connection_made(self, transport):
         self.transport = transport
 
     def data_received(self, data):
         self.last_data = data
+        if bytes(data).startswith(b"GET "):
+            self.protocol.handshake_exc = ValueError("simulated malformed HTTP header")
 
     def connection_lost(self, exc):
         self.lost_error = exc
@@ -105,6 +110,8 @@ class WebSocketHandshakeDiagnosticsTests(unittest.TestCase):
         self.assertEqual(diagnostics["data_received_chunks"], 1)
         self.assertGreater(diagnostics["data_received_bytes"], 0)
         self.assertEqual(diagnostics["last_data_kind"], "HTTP_GET")
+        self.assertIn("ValueError: simulated malformed HTTP header", diagnostics["last_protocol_error"])
+        self.assertEqual(diagnostics["last_protocol_error_stage"], "data_received")
 
         result = asyncio.run(kwargs["process_request"](connection, FakeRequest()))
         self.assertIsNone(result)
@@ -179,6 +186,8 @@ class WebSocketHandshakeDiagnosticsTests(unittest.TestCase):
             "last_response_status": 400,
             "last_response_reason": "Bad Request",
             "last_transport_error": "",
+            "last_protocol_error": "InvalidMessage: did not receive a valid HTTP request",
+            "last_protocol_error_stage": "data_received",
             "pre_handshake_error": "",
             "instrumentation_error": "",
             "instrumentation_installed": True,
@@ -208,6 +217,11 @@ class WebSocketHandshakeDiagnosticsTests(unittest.TestCase):
         self.assertEqual(snapshot["minecraft_ws_request_count"], 2)
         self.assertEqual(snapshot["minecraft_ws_rejected_count"], 1)
         self.assertEqual(snapshot["minecraft_ws_last_response_status"], 400)
+        self.assertEqual(
+            snapshot["minecraft_ws_last_protocol_error"],
+            "InvalidMessage: did not receive a valid HTTP request",
+        )
+        self.assertEqual(snapshot["minecraft_ws_last_protocol_error_stage"], "data_received")
         self.assertTrue(snapshot["minecraft_ws_instrumentation_installed"])
 
 
