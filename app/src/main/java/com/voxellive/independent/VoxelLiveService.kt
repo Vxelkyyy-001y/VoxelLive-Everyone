@@ -35,6 +35,8 @@ class VoxelLiveService : Service() {
     @Volatile private var statusPollInProgress = false
     @Volatile private var tiktokConnected = false
     @Volatile private var minecraftConnected = false
+    @Volatile private var minecraftWsListening = false
+    @Volatile private var minecraftWsPort = 0
     @Volatile private var finityConnected = false
 
     private val statusPoller = object : Runnable {
@@ -114,6 +116,8 @@ class VoxelLiveService : Service() {
         thread(name = "VoxelLive-Notification-Status") {
             var nextTikTok = false
             var nextMinecraft = false
+            var nextMinecraftWsListening = false
+            var nextMinecraftWsPort = 0
             var nextFinity = false
             var receivedStatus = false
             var connection: HttpURLConnection? = null
@@ -130,6 +134,8 @@ class VoxelLiveService : Service() {
                     if (json.optBoolean("ok", false)) {
                         nextTikTok = json.optBoolean("tiktok_connected", false)
                         nextMinecraft = json.optBoolean("minecraft_connected", false)
+                        nextMinecraftWsListening = json.optBoolean("minecraft_ws_listening", false)
+                        nextMinecraftWsPort = json.optInt("minecraft_ws_port", 0)
                         nextFinity = json.optBoolean("finity_connected", false)
                         receivedStatus = true
                     }
@@ -145,10 +151,19 @@ class VoxelLiveService : Service() {
                 // instead of leaving a stale green status in the notification.
                 val finalTikTok = receivedStatus && nextTikTok
                 val finalMinecraft = receivedStatus && nextMinecraft
+                val finalMinecraftWsListening = receivedStatus && nextMinecraftWsListening
+                val finalMinecraftWsPort = if (receivedStatus) nextMinecraftWsPort else 0
                 val finalFinity = receivedStatus && nextFinity
-                if (tiktokConnected != finalTikTok || minecraftConnected != finalMinecraft || finityConnected != finalFinity) {
+                if (tiktokConnected != finalTikTok ||
+                    minecraftConnected != finalMinecraft ||
+                    minecraftWsListening != finalMinecraftWsListening ||
+                    minecraftWsPort != finalMinecraftWsPort ||
+                    finityConnected != finalFinity
+                ) {
                     tiktokConnected = finalTikTok
                     minecraftConnected = finalMinecraft
+                    minecraftWsListening = finalMinecraftWsListening
+                    minecraftWsPort = finalMinecraftWsPort
                     finityConnected = finalFinity
                     updateNotification()
                 }
@@ -204,8 +219,11 @@ class VoxelLiveService : Service() {
         val tiktokLine = statusText("TikTok", tiktokConnected)
         val minecraftLine = statusText("Minecraft", minecraftConnected)
         val finityLine = statusText("Finity", finityConnected)
-        val combinedText = "TikTok: ${if (tiktokConnected) "ON" else "OFF"} · MC: ${if (minecraftConnected) "ON" else "OFF"} · Finity: ${if (finityConnected) "ON" else "OFF"}"
-        val expandedText = "$tiktokLine\n$minecraftLine\n$finityLine"
+        val wsState = if (minecraftWsListening) "🟢 LISTENING" else "🔴 NOT LISTENING"
+        val wsLine = "WebSocket Server: $wsState" +
+            if (minecraftWsPort > 0) " · /connect 127.0.0.1:$minecraftWsPort" else ""
+        val combinedText = "TikTok: ${if (tiktokConnected) "ON" else "OFF"} · MC: ${if (minecraftConnected) "ON" else "OFF"} · WS: ${if (minecraftWsListening) "ON" else "OFF"}"
+        val expandedText = "$tiktokLine\n$minecraftLine\n$finityLine\n$wsLine"
         val stopRuntimeIntent = Intent(this, VoxelLiveService::class.java).apply {
             action = ACTION_STOP
         }
