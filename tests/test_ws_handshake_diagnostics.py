@@ -142,6 +142,22 @@ class WebSocketHandshakeDiagnosticsTests(unittest.TestCase):
         self.assertEqual(diagnostics["pre_http_data_connection_count"], 0)
         self.assertEqual(diagnostics["last_data_kind"], "NO_DATA")
 
+    def test_bytes_received_but_http_request_not_parsed_is_distinguished(self):
+        with patch.dict(sys.modules, install_fake_websockets()):
+            self.server.serve("127.0.0.1", 6464)
+
+        connection = self.server.serve_kwargs["create_connection"]()
+        connection.connection_made(FakeTransport())
+        connection.data_received(b"\x16\x03\x01\x00\x10")
+        connection.connection_lost(None)
+
+        diagnostics = self.server.voxellive_ws_diagnostics
+        self.assertEqual(diagnostics["data_received_bytes"], 5)
+        self.assertEqual(diagnostics["last_data_kind"], "NON_HTTP_OR_UNKNOWN")
+        self.assertEqual(diagnostics["pre_http_data_connection_count"], 1)
+        self.assertEqual(diagnostics["no_data_connection_count"], 0)
+        self.assertEqual(diagnostics["request_count"], 0)
+
     def test_status_snapshot_exposes_diagnostic_stages(self):
         diagnostics = {
             "tcp_accept_count": 4,
