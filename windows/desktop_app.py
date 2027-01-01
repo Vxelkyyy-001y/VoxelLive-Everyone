@@ -17,7 +17,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-APP_VERSION = "4.0.2"
+APP_VERSION = "4.0.3"
 DASHBOARD_URL = "http://127.0.0.1:8766/"
 
 
@@ -136,7 +136,7 @@ def main() -> int:
         import local_launcher
         status = local_launcher.start(str(runtime_dir), str(bundle_root), str(data_dir))
         print(status)
-        print(f"Minecraft on phone: /connect {lan_ip}:6464")
+        print(f"Minecraft on phone: /connect {lan_ip}:{local_launcher.MINECRAFT_PORT}")
 
         if not _wait_for_dashboard():
             raise RuntimeError("Server VoxelLive tidak merespons pada 127.0.0.1:8766.")
