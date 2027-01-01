@@ -578,6 +578,8 @@ class _AndroidStatusBridge:
                 last_response_status = int(diagnostics.get("last_response_status", -1))
                 last_response_reason = str(diagnostics.get("last_response_reason", ""))[:120]
                 last_transport_error = str(diagnostics.get("last_transport_error", ""))[:160]
+                last_protocol_error = str(diagnostics.get("last_protocol_error", ""))[:240]
+                last_protocol_error_stage = str(diagnostics.get("last_protocol_error_stage", ""))[:40]
                 pre_handshake_error = str(diagnostics.get("pre_handshake_error", ""))[:160]
                 instrumentation_error = str(diagnostics.get("instrumentation_error", ""))[:160]
                 instrumentation_installed = bool(diagnostics.get("instrumentation_installed", False))
@@ -606,6 +608,8 @@ class _AndroidStatusBridge:
             last_response_status = -1
             last_response_reason = ""
             last_transport_error = ""
+            last_protocol_error = ""
+            last_protocol_error_stage = ""
             pre_handshake_error = ""
             instrumentation_error = ""
             instrumentation_installed = False
@@ -640,6 +644,8 @@ class _AndroidStatusBridge:
             "minecraft_ws_last_response_status": last_response_status,
             "minecraft_ws_last_response_reason": last_response_reason,
             "minecraft_ws_last_transport_error": last_transport_error,
+            "minecraft_ws_last_protocol_error": last_protocol_error,
+            "minecraft_ws_last_protocol_error_stage": last_protocol_error_stage,
             "minecraft_ws_pre_handshake_error": pre_handshake_error,
             "minecraft_ws_instrumentation_installed": instrumentation_installed,
             "minecraft_ws_instrumentation_error": instrumentation_error,
