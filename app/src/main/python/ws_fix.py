@@ -209,6 +209,9 @@ def _instrument_connection_class(base_class, diagnostics, diagnostics_lock):
 
         def _update_wire_summary(self):
             summary = _summarize_http_and_frame(self._voxellive_raw_capture)
+            summary["raw_capture_truncated"] = (
+                self._voxellive_connection_bytes > len(self._voxellive_raw_capture)
+            )
             with diagnostics_lock:
                 diagnostics.update(summary)
 
