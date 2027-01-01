@@ -35,6 +35,7 @@ class FakeServer:
 
         async def minecraft_handler(websocket, *args):
             self.mc_socket = websocket
+            websocket.close_code = 1000
             return "connected"
 
         def serve(*args, **kwargs):
@@ -56,6 +57,9 @@ class MinecraftWebSocketReconnectTests(unittest.TestCase):
         self.assertEqual(result, "connected")
         self.assertTrue(server.original_socket.transport.aborted)
         self.assertIs(server.mc_socket, new_socket)
+        self.assertEqual(server.voxellive_ws_diagnostics["handshake_count"], 1)
+        self.assertFalse(server.voxellive_ws_diagnostics["active"])
+        self.assertEqual(server.voxellive_ws_diagnostics["last_close_code"], 1000)
 
     def test_loopback_connection_still_replaces_previous_socket(self):
         server = FakeServer("127.0.0.1")
