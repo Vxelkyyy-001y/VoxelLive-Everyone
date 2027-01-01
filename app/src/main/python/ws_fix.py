@@ -14,6 +14,8 @@ def _instrument_connection_class(base_class, diagnostics, diagnostics_lock):
     class InstrumentedConnection(base_class):
         def connection_made(self, transport):
             self._voxellive_request_seen = False
+            self._voxellive_connection_bytes = 0
+            self._voxellive_first_data = bytearray()
             result = super().connection_made(transport)
             try:
                 peer = transport.get_extra_info("peername")
@@ -25,16 +27,42 @@ def _instrument_connection_class(base_class, diagnostics, diagnostics_lock):
             print("VoxelLive WS: TCP accepted peer=%r" % (peer,), flush=True)
             return result
 
+        def data_received(self, data):
+            chunk = bytes(data)
+            self._voxellive_connection_bytes += len(chunk)
+            if len(self._voxellive_first_data) < 16 and chunk:
+                remaining = 16 - len(self._voxellive_first_data)
+                self._voxellive_first_data.extend(chunk[:remaining])
+
+            prefix = bytes(self._voxellive_first_data)
+            data_kind = _classify_raw_prefix(prefix)
+            with diagnostics_lock:
+                diagnostics["data_received_chunks"] += 1
+                diagnostics["data_received_bytes"] += len(chunk)
+                diagnostics["last_connection_data_bytes"] = self._voxellive_connection_bytes
+                diagnostics["last_data_kind"] = data_kind
+                diagnostics["last_data_prefix_hex"] = prefix.hex()
+            return super().data_received(data)
+
         def connection_lost(self, exc):
             if not getattr(self, "_voxellive_request_seen", False):
+                connection_bytes = int(getattr(self, "_voxellive_connection_bytes", 0))
                 with diagnostics_lock:
                     diagnostics["empty_connection_count"] += 1
+                    if connection_bytes == 0:
+                        diagnostics["no_data_connection_count"] += 1
+                        diagnostics["last_data_kind"] = "NO_DATA"
+                        diagnostics["last_data_prefix_hex"] = ""
+                    else:
+                        diagnostics["pre_http_data_connection_count"] += 1
                     if exc is not None:
                         diagnostics["last_transport_error"] = (
                             "%s: %s" % (type(exc).__name__, exc)
                         )[:160]
                 print(
-                    "VoxelLive WS: TCP closed before HTTP request (error=%r)" % (exc,),
+                    "VoxelLive WS: TCP closed before HTTP request "
+                    "(bytes=%s, prefix=%s, error=%r)"
+                    % (connection_bytes, bytes(self._voxellive_first_data).hex(), exc),
                     flush=True,
                 )
             return super().connection_lost(exc)
@@ -50,6 +78,25 @@ def _header_value(headers, name):
         return ""
 
 
+def _classify_raw_prefix(prefix):
+    if not prefix:
+        return "NO_DATA"
+    known = (
+        (b"GET ", "HTTP_GET"),
+        (b"POST ", "HTTP_POST"),
+        (b"HEAD ", "HTTP_HEAD"),
+        (b"OPTIONS ", "HTTP_OPTIONS"),
+        (b"CONNECT ", "HTTP_CONNECT"),
+        (b"PRI *", "HTTP2_PREFACE"),
+    )
+    for signature, label in known:
+        if prefix.startswith(signature):
+            return label
+    if len(prefix) < 4 and any(signature.startswith(prefix) for signature, _ in known):
+        return "PARTIAL"
+    return "NON_HTTP_OR_UNKNOWN"
+
+
 def apply(server):
     original_handler = server.minecraft_handler
     original_serve = server.serve
@@ -57,6 +104,13 @@ def apply(server):
     diagnostics = {
         "tcp_accept_count": 0,
         "empty_connection_count": 0,
+        "no_data_connection_count": 0,
+        "pre_http_data_connection_count": 0,
+        "data_received_chunks": 0,
+        "data_received_bytes": 0,
+        "last_connection_data_bytes": 0,
+        "last_data_kind": "NO_DATA",
+        "last_data_prefix_hex": "",
         "request_count": 0,
         "rejected_count": 0,
         "last_tcp_peer": "",
