@@ -30,7 +30,7 @@ VoxelLive berjalan di laptop Windows dan menjalankan WebSocket Server pada alama
 /connect 192.168.1.5:<port-aktif>
 ```
 
-IP tersebut hanya contoh; gunakan alamat yang ditampilkan aplikasi. Windows Firewall harus mengizinkan VoxelLive pada jaringan Private. Jangan membuka atau meneruskan port `6464` ke internet publik.
+IP tersebut hanya contoh; gunakan alamat yang ditampilkan aplikasi. Windows Firewall harus mengizinkan VoxelLive pada jaringan Private. Jangan membuka atau meneruskan port WebSocket aktif ke internet publik.
 
 ## Event Rules 4.0.1
 
@@ -108,7 +108,7 @@ Jika GitHub uploader melewatkan `.github`, buat file `.github/workflows/android.
 - TikTok LIVE connection dan LIVE Auto Connect.
 - Real Chat → Minecraft.
 - Notifikasi status TikTok, Minecraft, dan Finity.
-- Minecraft WebSocket Server port `6464`.
+- Minecraft WebSocket Server dengan pemilihan port otomatis dan pemeriksaan listener.
 - Dashboard VoxelLive dan responsive layout.
 
 Windows Bridge, PC keybind bridge/controller, dan menu Event-to-Keybind lama dihapus sesuai permintaan. Penghapusan ini tidak mencakup Minecraft WebSocket atau Real Chat → Minecraft.
@@ -129,4 +129,4 @@ Kode Share Preset baru (`VLXG1`) ikut mengemas pengaturan Gift Icon dan gambar u
 
 ## Koneksi Minecraft beda perangkat di Wi-Fi yang sama
 
-WebSocket Minecraft Android mendengarkan pada semua interface jaringan lokal (`0.0.0.0:6464`). Untuk Minecraft yang berjalan di HP yang sama dengan VoxelLive, gunakan `/connect localhost:6464`. Perangkat Minecraft lain di Wi-Fi/hotspot yang sama dapat memakai `/connect <IP-LAN-HP-VOXELLIVE>:6464`. Dashboard lokal tetap menggunakan `127.0.0.1`. Ini adalah koneksi LAN, bukan koneksi internet lintas jaringan.
+Pada Android, WebSocket hanya mendengarkan di loopback HP (`127.0.0.1`) dengan port bebas yang dipilih otomatis. Minecraft dan VoxelLive harus berada di HP yang sama; perintah `/connect localhost:<port-aktif>` ditampilkan di notifikasi. Pada Windows, Minecraft dari HP lain dapat mengakses WebSocket laptop melalui IP LAN dan port aktif yang ditampilkan EXE.
