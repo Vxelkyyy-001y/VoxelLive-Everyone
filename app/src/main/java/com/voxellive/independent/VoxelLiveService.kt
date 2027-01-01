@@ -44,6 +44,13 @@ class VoxelLiveService : Service() {
     @Volatile private var minecraftWsLastError = ""
     @Volatile private var minecraftWsTcpAcceptCount = 0
     @Volatile private var minecraftWsEmptyConnectionCount = 0
+    @Volatile private var minecraftWsNoDataConnectionCount = 0
+    @Volatile private var minecraftWsPreHttpDataConnectionCount = 0
+    @Volatile private var minecraftWsDataReceivedChunks = 0
+    @Volatile private var minecraftWsDataReceivedBytes = 0
+    @Volatile private var minecraftWsLastConnectionDataBytes = 0
+    @Volatile private var minecraftWsLastDataKind = "NO_DATA"
+    @Volatile private var minecraftWsLastDataPrefixHex = ""
     @Volatile private var minecraftWsRequestCount = 0
     @Volatile private var minecraftWsRejectedCount = 0
     @Volatile private var minecraftWsLastRequestPath = ""
@@ -141,6 +148,13 @@ class VoxelLiveService : Service() {
             var nextMinecraftWsLastError = ""
             var nextMinecraftWsTcpAcceptCount = 0
             var nextMinecraftWsEmptyConnectionCount = 0
+            var nextMinecraftWsNoDataConnectionCount = 0
+            var nextMinecraftWsPreHttpDataConnectionCount = 0
+            var nextMinecraftWsDataReceivedChunks = 0
+            var nextMinecraftWsDataReceivedBytes = 0
+            var nextMinecraftWsLastConnectionDataBytes = 0
+            var nextMinecraftWsLastDataKind = "NO_DATA"
+            var nextMinecraftWsLastDataPrefixHex = ""
             var nextMinecraftWsRequestCount = 0
             var nextMinecraftWsRejectedCount = 0
             var nextMinecraftWsLastRequestPath = ""
@@ -175,6 +189,13 @@ class VoxelLiveService : Service() {
                         nextMinecraftWsLastError = json.optString("minecraft_ws_last_error", "")
                         nextMinecraftWsTcpAcceptCount = json.optInt("minecraft_ws_tcp_accept_count", 0)
                         nextMinecraftWsEmptyConnectionCount = json.optInt("minecraft_ws_empty_connection_count", 0)
+                        nextMinecraftWsNoDataConnectionCount = json.optInt("minecraft_ws_no_data_connection_count", 0)
+                        nextMinecraftWsPreHttpDataConnectionCount = json.optInt("minecraft_ws_pre_http_data_connection_count", 0)
+                        nextMinecraftWsDataReceivedChunks = json.optInt("minecraft_ws_data_received_chunks", 0)
+                        nextMinecraftWsDataReceivedBytes = json.optInt("minecraft_ws_data_received_bytes", 0)
+                        nextMinecraftWsLastConnectionDataBytes = json.optInt("minecraft_ws_last_connection_data_bytes", 0)
+                        nextMinecraftWsLastDataKind = json.optString("minecraft_ws_last_data_kind", "NO_DATA")
+                        nextMinecraftWsLastDataPrefixHex = json.optString("minecraft_ws_last_data_prefix_hex", "")
                         nextMinecraftWsRequestCount = json.optInt("minecraft_ws_request_count", 0)
                         nextMinecraftWsRejectedCount = json.optInt("minecraft_ws_rejected_count", 0)
                         nextMinecraftWsLastRequestPath = json.optString("minecraft_ws_last_request_path", "")
@@ -208,6 +229,13 @@ class VoxelLiveService : Service() {
                 val finalMinecraftWsLastError = if (receivedStatus) nextMinecraftWsLastError else ""
                 val finalMinecraftWsTcpAcceptCount = if (receivedStatus) nextMinecraftWsTcpAcceptCount else 0
                 val finalMinecraftWsEmptyConnectionCount = if (receivedStatus) nextMinecraftWsEmptyConnectionCount else 0
+                val finalMinecraftWsNoDataConnectionCount = if (receivedStatus) nextMinecraftWsNoDataConnectionCount else 0
+                val finalMinecraftWsPreHttpDataConnectionCount = if (receivedStatus) nextMinecraftWsPreHttpDataConnectionCount else 0
+                val finalMinecraftWsDataReceivedChunks = if (receivedStatus) nextMinecraftWsDataReceivedChunks else 0
+                val finalMinecraftWsDataReceivedBytes = if (receivedStatus) nextMinecraftWsDataReceivedBytes else 0
+                val finalMinecraftWsLastConnectionDataBytes = if (receivedStatus) nextMinecraftWsLastConnectionDataBytes else 0
+                val finalMinecraftWsLastDataKind = if (receivedStatus) nextMinecraftWsLastDataKind else "NO_DATA"
+                val finalMinecraftWsLastDataPrefixHex = if (receivedStatus) nextMinecraftWsLastDataPrefixHex else ""
                 val finalMinecraftWsRequestCount = if (receivedStatus) nextMinecraftWsRequestCount else 0
                 val finalMinecraftWsRejectedCount = if (receivedStatus) nextMinecraftWsRejectedCount else 0
                 val finalMinecraftWsLastRequestPath = if (receivedStatus) nextMinecraftWsLastRequestPath else ""
@@ -229,6 +257,13 @@ class VoxelLiveService : Service() {
                     minecraftWsLastError != finalMinecraftWsLastError ||
                     minecraftWsTcpAcceptCount != finalMinecraftWsTcpAcceptCount ||
                     minecraftWsEmptyConnectionCount != finalMinecraftWsEmptyConnectionCount ||
+                    minecraftWsNoDataConnectionCount != finalMinecraftWsNoDataConnectionCount ||
+                    minecraftWsPreHttpDataConnectionCount != finalMinecraftWsPreHttpDataConnectionCount ||
+                    minecraftWsDataReceivedChunks != finalMinecraftWsDataReceivedChunks ||
+                    minecraftWsDataReceivedBytes != finalMinecraftWsDataReceivedBytes ||
+                    minecraftWsLastConnectionDataBytes != finalMinecraftWsLastConnectionDataBytes ||
+                    minecraftWsLastDataKind != finalMinecraftWsLastDataKind ||
+                    minecraftWsLastDataPrefixHex != finalMinecraftWsLastDataPrefixHex ||
                     minecraftWsRequestCount != finalMinecraftWsRequestCount ||
                     minecraftWsRejectedCount != finalMinecraftWsRejectedCount ||
                     minecraftWsLastRequestPath != finalMinecraftWsLastRequestPath ||
@@ -251,6 +286,13 @@ class VoxelLiveService : Service() {
                     minecraftWsLastError = finalMinecraftWsLastError
                     minecraftWsTcpAcceptCount = finalMinecraftWsTcpAcceptCount
                     minecraftWsEmptyConnectionCount = finalMinecraftWsEmptyConnectionCount
+                    minecraftWsNoDataConnectionCount = finalMinecraftWsNoDataConnectionCount
+                    minecraftWsPreHttpDataConnectionCount = finalMinecraftWsPreHttpDataConnectionCount
+                    minecraftWsDataReceivedChunks = finalMinecraftWsDataReceivedChunks
+                    minecraftWsDataReceivedBytes = finalMinecraftWsDataReceivedBytes
+                    minecraftWsLastConnectionDataBytes = finalMinecraftWsLastConnectionDataBytes
+                    minecraftWsLastDataKind = finalMinecraftWsLastDataKind
+                    minecraftWsLastDataPrefixHex = finalMinecraftWsLastDataPrefixHex
                     minecraftWsRequestCount = finalMinecraftWsRequestCount
                     minecraftWsRejectedCount = finalMinecraftWsRejectedCount
                     minecraftWsLastRequestPath = finalMinecraftWsLastRequestPath
@@ -326,7 +368,9 @@ class VoxelLiveService : Service() {
                 if (minecraftWsLastCloseReason.isNotBlank()) " · $minecraftWsLastCloseReason" else ""
             else -> "MC WebSocket handshake accepted: $minecraftWsHandshakeCount"
         }
-        val stageLine = "MC WS stages: TCP $minecraftWsTcpAcceptCount · HTTP $minecraftWsRequestCount · rejected $minecraftWsRejectedCount · empty $minecraftWsEmptyConnectionCount"
+        val stageLine = "MC WS stages: TCP $minecraftWsTcpAcceptCount · bytes $minecraftWsDataReceivedBytes · HTTP $minecraftWsRequestCount · rejected $minecraftWsRejectedCount"
+        val rawDataLine = "MC WS raw input: $minecraftWsLastDataKind · bytes terakhir $minecraftWsLastConnectionDataBytes · prefix hex $minecraftWsLastDataPrefixHex"
+        val earlyCloseLine = "MC WS closed before HTTP: no data $minecraftWsNoDataConnectionCount · data without HTTP $minecraftWsPreHttpDataConnectionCount"
         val requestLine = if (minecraftWsRequestCount > 0) {
             "MC WS request: $minecraftWsLastRequestPath · Upgrade=$minecraftWsLastRequestUpgrade · Connection=$minecraftWsLastRequestConnection · Version=$minecraftWsLastRequestVersion"
         } else {
@@ -343,7 +387,7 @@ class VoxelLiveService : Service() {
             ""
         }
         val combinedText = "TikTok: ${if (tiktokConnected) "ON" else "OFF"} · MC: ${if (minecraftConnected) "ON" else "OFF"} · WS: ${if (minecraftWsListening) "ON" else "OFF"}"
-        val expandedText = listOf(tiktokLine, minecraftLine, finityLine, wsLine, handshakeLine, stageLine, requestLine, responseLine, instrumentationLine)
+        val expandedText = listOf(tiktokLine, minecraftLine, finityLine, wsLine, handshakeLine, stageLine, rawDataLine, earlyCloseLine, requestLine, responseLine, instrumentationLine)
             .filter { it.isNotBlank() }
             .joinToString("\n")
         val stopRuntimeIntent = Intent(this, VoxelLiveService::class.java).apply {
