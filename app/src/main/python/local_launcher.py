@@ -561,6 +561,13 @@ class _AndroidStatusBridge:
             with diagnostics_lock:
                 tcp_accept_count = int(diagnostics.get("tcp_accept_count", 0))
                 empty_connection_count = int(diagnostics.get("empty_connection_count", 0))
+                no_data_connection_count = int(diagnostics.get("no_data_connection_count", 0))
+                pre_http_data_connection_count = int(diagnostics.get("pre_http_data_connection_count", 0))
+                data_received_chunks = int(diagnostics.get("data_received_chunks", 0))
+                data_received_bytes = int(diagnostics.get("data_received_bytes", 0))
+                last_connection_data_bytes = int(diagnostics.get("last_connection_data_bytes", 0))
+                last_data_kind = str(diagnostics.get("last_data_kind", "NO_DATA"))[:40]
+                last_data_prefix_hex = str(diagnostics.get("last_data_prefix_hex", ""))[:32]
                 request_count = int(diagnostics.get("request_count", 0))
                 rejected_count = int(diagnostics.get("rejected_count", 0))
                 last_tcp_peer = str(diagnostics.get("last_tcp_peer", ""))[:100]
@@ -582,6 +589,13 @@ class _AndroidStatusBridge:
         else:
             tcp_accept_count = 0
             empty_connection_count = 0
+            no_data_connection_count = 0
+            pre_http_data_connection_count = 0
+            data_received_chunks = 0
+            data_received_bytes = 0
+            last_connection_data_bytes = 0
+            last_data_kind = "NO_DATA"
+            last_data_prefix_hex = ""
             request_count = 0
             rejected_count = 0
             last_tcp_peer = ""
@@ -609,6 +623,13 @@ class _AndroidStatusBridge:
             "minecraft_ws_port": int(MINECRAFT_PORT),
             "minecraft_ws_tcp_accept_count": tcp_accept_count,
             "minecraft_ws_empty_connection_count": empty_connection_count,
+            "minecraft_ws_no_data_connection_count": no_data_connection_count,
+            "minecraft_ws_pre_http_data_connection_count": pre_http_data_connection_count,
+            "minecraft_ws_data_received_chunks": data_received_chunks,
+            "minecraft_ws_data_received_bytes": data_received_bytes,
+            "minecraft_ws_last_connection_data_bytes": last_connection_data_bytes,
+            "minecraft_ws_last_data_kind": last_data_kind,
+            "minecraft_ws_last_data_prefix_hex": last_data_prefix_hex,
             "minecraft_ws_request_count": request_count,
             "minecraft_ws_rejected_count": rejected_count,
             "minecraft_ws_last_tcp_peer": last_tcp_peer,
