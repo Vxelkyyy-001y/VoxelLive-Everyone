@@ -33,13 +33,14 @@ _WEB_TEXT_SUFFIXES = {".html", ".js", ".css"}
 _MC_WS_LISTENER_READY = False
 
 
-def _select_available_minecraft_port(preferred_port=6464, max_attempts=512):
-    """Choose a currently unused IPv4 TCP port, preferring 6464."""
+def _select_available_minecraft_port(bind_host=None, preferred_port=6464, max_attempts=512):
+    """Choose a currently unused IPv4 TCP port on the intended bind address."""
+    address = str(bind_host or _resolve_minecraft_bind_host())
     first = max(1024, int(preferred_port))
     for port in range(first, min(65536, first + max_attempts)):
         probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         try:
-            probe.bind(("0.0.0.0", port))
+            probe.bind((address, port))
             return port
         except OSError:
             pass
@@ -1417,7 +1418,8 @@ def start(runtime_dir: str, dependencies_dir: str, data_dir: str) -> str:
     Path(data_path).mkdir(parents=True, exist_ok=True)
     os.environ["VOXELLIVE_DATA_DIR"] = data_path
     global MINECRAFT_PORT, _MC_WS_LISTENER_READY
-    MINECRAFT_PORT = _select_available_minecraft_port()
+    minecraft_host = _resolve_minecraft_bind_host()
+    MINECRAFT_PORT = _select_available_minecraft_port(minecraft_host)
     _MC_WS_LISTENER_READY = False
 
     for search_path in (dependency_path, runtime_path):
@@ -1428,7 +1430,6 @@ def start(runtime_dir: str, dependencies_dir: str, data_dir: str) -> str:
     import server  # noqa: PLC0415 - import only after sys.path and data directory are set.
 
     server.HTTP_HOST = LOCAL_HOST
-    minecraft_host = _resolve_minecraft_bind_host()
     server.MC_HOST = minecraft_host
     server.HTTP_PORT = DASHBOARD_PORT
     server.MC_PORT = MINECRAFT_PORT
