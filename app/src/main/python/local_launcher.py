@@ -559,12 +559,42 @@ class _AndroidStatusBridge:
         diagnostics_lock = getattr(backend, "voxellive_ws_diagnostics_lock", None)
         if diagnostics_lock is not None:
             with diagnostics_lock:
+                tcp_accept_count = int(diagnostics.get("tcp_accept_count", 0))
+                empty_connection_count = int(diagnostics.get("empty_connection_count", 0))
+                request_count = int(diagnostics.get("request_count", 0))
+                rejected_count = int(diagnostics.get("rejected_count", 0))
+                last_tcp_peer = str(diagnostics.get("last_tcp_peer", ""))[:100]
+                last_request_path = str(diagnostics.get("last_request_path", ""))[:120]
+                last_request_upgrade = str(diagnostics.get("last_request_upgrade", ""))[:120]
+                last_request_connection = str(diagnostics.get("last_request_connection", ""))[:120]
+                last_request_version = str(diagnostics.get("last_request_version", ""))[:40]
+                last_response_status = int(diagnostics.get("last_response_status", -1))
+                last_response_reason = str(diagnostics.get("last_response_reason", ""))[:120]
+                last_transport_error = str(diagnostics.get("last_transport_error", ""))[:160]
+                pre_handshake_error = str(diagnostics.get("pre_handshake_error", ""))[:160]
+                instrumentation_error = str(diagnostics.get("instrumentation_error", ""))[:160]
+                instrumentation_installed = bool(diagnostics.get("instrumentation_installed", False))
                 handshake_count = int(diagnostics.get("handshake_count", 0))
                 handshake_active = bool(diagnostics.get("active", False))
                 last_close_code = int(diagnostics.get("last_close_code", -1))
                 last_close_reason = str(diagnostics.get("last_close_reason", ""))[:120]
                 last_error = str(diagnostics.get("last_error", ""))[:160]
         else:
+            tcp_accept_count = 0
+            empty_connection_count = 0
+            request_count = 0
+            rejected_count = 0
+            last_tcp_peer = ""
+            last_request_path = ""
+            last_request_upgrade = ""
+            last_request_connection = ""
+            last_request_version = ""
+            last_response_status = -1
+            last_response_reason = ""
+            last_transport_error = ""
+            pre_handshake_error = ""
+            instrumentation_error = ""
+            instrumentation_installed = False
             handshake_count = 0
             handshake_active = False
             last_close_code = -1
@@ -577,6 +607,21 @@ class _AndroidStatusBridge:
             "finity_connected": finity_connected,
             "minecraft_ws_listening": bool(_MC_WS_LISTENER_READY),
             "minecraft_ws_port": int(MINECRAFT_PORT),
+            "minecraft_ws_tcp_accept_count": tcp_accept_count,
+            "minecraft_ws_empty_connection_count": empty_connection_count,
+            "minecraft_ws_request_count": request_count,
+            "minecraft_ws_rejected_count": rejected_count,
+            "minecraft_ws_last_tcp_peer": last_tcp_peer,
+            "minecraft_ws_last_request_path": last_request_path,
+            "minecraft_ws_last_request_upgrade": last_request_upgrade,
+            "minecraft_ws_last_request_connection": last_request_connection,
+            "minecraft_ws_last_request_version": last_request_version,
+            "minecraft_ws_last_response_status": last_response_status,
+            "minecraft_ws_last_response_reason": last_response_reason,
+            "minecraft_ws_last_transport_error": last_transport_error,
+            "minecraft_ws_pre_handshake_error": pre_handshake_error,
+            "minecraft_ws_instrumentation_installed": instrumentation_installed,
+            "minecraft_ws_instrumentation_error": instrumentation_error,
             "minecraft_ws_handshake_count": handshake_count,
             "minecraft_ws_handshake_active": handshake_active,
             "minecraft_ws_last_close_code": last_close_code,
