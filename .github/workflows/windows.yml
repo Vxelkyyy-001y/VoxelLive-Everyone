@@ -48,7 +48,7 @@ jobs:
         shell: pwsh
         run: |
           python -m PyInstaller --noconfirm --clean --onefile --windowed `
-            --name VoxelLive-Windows-4.0.3 `
+            --name VoxelLive-Windows-4.0.4 `
             --paths app/src/main/python `
             --add-data "app/src/main/assets/voxel_payload/app.imy;payload" `
             --collect-all TikTokLive `
@@ -64,7 +64,7 @@ jobs:
       - name: Upload Windows Desktop EXE
         uses: actions/upload-artifact@v4
         with:
-          name: VoxelLive-Windows-4.0.1-EXE
-          path: dist/VoxelLive-Windows-4.0.1.exe
+          name: VoxelLive-Windows-4.0.4-EXE
+          path: dist/VoxelLive-Windows-4.0.4.exe
           if-no-files-found: error
           retention-days: 14
