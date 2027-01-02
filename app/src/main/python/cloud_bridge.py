@@ -398,7 +398,12 @@ def install_dashboard_widget(runtime_dir: str) -> None:
       let color = "#cbd5e1";
       if (data.status === "provisioned") { label = "Perangkat terdaftar di Cloud Bridge"; color = "#86efac"; }
       else if (data.status === "provision_failed") {
-        label = data.http_status ? "Auto-provision ditolak Worker (HTTP " + data.http_status + ")" : "Auto-provision gagal (" + (data.error_type || "error") + ")";
+        const detail = String(data.worker_error || "").trim();
+        const accountStatus = String(data.account_status || "").trim();
+        label = data.http_status
+          ? "Auto-provision ditolak Worker (HTTP " + data.http_status + ")" + (detail ? ": " + detail : "")
+          : "Auto-provision gagal (" + (data.error_type || "error") + ")";
+        if (accountStatus) label += " [status: " + accountStatus + "]";
         color = "#fca5a5";
       } else if (data.status === "local_session_rejected") {
         label = "Session login lokal tidak terdeteksi dengan benar."; color = "#fca5a5";
