@@ -16,6 +16,7 @@ from urllib.parse import urlparse
 from functools import wraps
 from pathlib import Path
 
+import cloud_bridge
 import event_system
 import ws_fix
 import gift_overlay
@@ -1548,6 +1549,15 @@ def start(runtime_dir: str, dependencies_dir: str, data_dir: str) -> str:
     event_system.EVENT_SYSTEM.bind(server, data_path)
     # Additive Gift Icon + public OBS overlay listener and local settings route.
     gift_overlay.GIFT_OVERLAY.bind(server, data_path)
+    # Automatically provision this Android installation after a valid local
+    # login request. The existing RelayClient consumes relay_config.json.
+    cloud_bridge.CLOUD_BRIDGE.bind(
+        server,
+        data_path,
+        "https://voxellive-cloud-bridge.zyuwafiqillah.workers.dev",
+        MINECRAFT_PORT,
+    )
+    cloud_bridge.install_dashboard_widget(runtime_path)
 
     start_fn = server.start_background
     signature = inspect.signature(start_fn)
