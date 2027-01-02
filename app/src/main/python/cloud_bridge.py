@@ -225,8 +225,8 @@ class CloudBridgeProvisioner:
             log.info("VoxelLive Cloud Bridge provisioned device %s.", device_id)
 
         except urllib.error.HTTPError as exc:
-            # Keep only the non-sensitive diagnostic fields returned by Worker.
-            # Never persist request headers, bearer credentials, or response tokens.
+            # Persist only safe response metadata. Never store request headers,
+            # bearer credentials, or response bodies that might contain secrets.
             worker_payload = {}
             try:
                 raw_error = exc.read(8192).decode("utf-8", errors="replace")
@@ -235,17 +235,27 @@ class CloudBridgeProvisioner:
                     worker_payload = parsed_error
             except Exception:
                 worker_payload = {}
-            worker_error = str(worker_payload.get("error", ""))[:180]
+            worker_error = str(
+                worker_payload.get("error") or worker_payload.get("message") or ""
+            )[:180]
             account_status = str(worker_payload.get("account_status", ""))[:40]
+            content_type = str(exc.headers.get("Content-Type", ""))[:80] if exc.headers else ""
+            cf_ray = str(exc.headers.get("CF-Ray", ""))[:80] if exc.headers else ""
             self._write_state({
                 "status": "provision_failed",
                 "http_status": int(exc.code),
                 "worker_error": worker_error,
                 "account_status": account_status,
+                "response_content_type": content_type,
+                "cf_ray": cf_ray,
                 "session_fingerprint": fingerprint,
                 "attempted_at": int(time.time()),
             })
-            log.warning("Cloud Bridge provisioning rejected (HTTP %s): %s", exc.code, worker_error or "no diagnostic body")
+            log.warning(
+                "Cloud Bridge provisioning rejected (HTTP %s, %s, Ray %s): %s",
+                exc.code, content_type or "unknown content type", cf_ray or "n/a",
+                worker_error or "non-JSON/empty error response",
+            )
         except Exception as exc:
             self._write_state({
                 "status": "provision_failed",
@@ -271,6 +281,9 @@ class CloudBridgeProvisioner:
             "error_type": str(state.get("error_type", "")),
             "worker_error": str(state.get("worker_error", "")),
             "account_status": str(state.get("account_status", "")),
+            "response_content_type": str(state.get("response_content_type", "")),
+            "cf_ray": str(state.get("cf_ray", "")),
+            "diagnostic_build": "4.0.14",
             "minecraft_connect_command": (
                 str(state.get("minecraft_connect_command", "")) if active_user else ""
             ),
@@ -353,7 +366,7 @@ def install_dashboard_widget(runtime_dir: str) -> None:
 #voxellive-cloud-bridge-panel .vxl-hidden{display:none}
 </style>
 <section id="voxellive-cloud-bridge-panel">
-  <div class="vxl-head"><span>VoxelLive Cloud Bridge</span><button type="button" id="vxl-cloud-toggle">−</button></div>
+  <div class="vxl-head"><span>VoxelLive Cloud Bridge · 4.0.14</span><button type="button" id="vxl-cloud-toggle">−</button></div>
   <div id="vxl-cloud-body">
     <div class="vxl-muted" id="vxl-cloud-state">Menunggu login VoxelLive…</div>
     <div id="vxl-cloud-command-wrap" class="vxl-hidden"><div class="vxl-muted">Command Minecraft Cloud</div><code class="vxl-command" id="vxl-cloud-command"></code><button type="button" class="vxl-copy" id="vxl-cloud-copy">Salin Command</button></div>
@@ -400,10 +413,14 @@ def install_dashboard_widget(runtime_dir: str) -> None:
       else if (data.status === "provision_failed") {
         const detail = String(data.worker_error || "").trim();
         const accountStatus = String(data.account_status || "").trim();
+        const contentType = String(data.response_content_type || "").trim();
+        const ray = String(data.cf_ray || "").trim();
+        const diagnostic = detail || (contentType ? "response " + contentType : "no response details");
         label = data.http_status
-          ? "Auto-provision ditolak Worker (HTTP " + data.http_status + ")" + (detail ? ": " + detail : "")
+          ? "Auto-provision ditolak Worker (HTTP " + data.http_status + "): " + diagnostic
           : "Auto-provision gagal (" + (data.error_type || "error") + ")";
         if (accountStatus) label += " [status: " + accountStatus + "]";
+        if (ray) label += " [Ray " + ray + "]";
         color = "#fca5a5";
       } else if (data.status === "local_session_rejected") {
         label = "Session login lokal tidak terdeteksi dengan benar."; color = "#fca5a5";
