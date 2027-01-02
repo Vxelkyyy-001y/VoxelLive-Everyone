@@ -53,6 +53,7 @@ jobs:
           test -f app/src/main/python/event_system.py
           test -f app/src/main/python/gift_overlay.py
           test -f app/src/main/python/relay_client.py
+          test -f app/src/main/python/cloud_bridge.py
           test -f tests/test_command_delay.py
           test -f tests/test_ws_handshake_diagnostics.py
           test -f tests/test_ws_raw_capture.py
