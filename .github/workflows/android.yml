@@ -69,6 +69,7 @@ jobs:
             app/src/main/python/event_system.py \
             app/src/main/python/gift_overlay.py \
             app/src/main/python/relay_client.py \
+            app/src/main/python/cloud_bridge.py \
             tests/test_command_delay.py \
             tests/test_ws_handshake_diagnostics.py \
             tests/test_ws_raw_capture.py
