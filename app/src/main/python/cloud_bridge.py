@@ -225,13 +225,27 @@ class CloudBridgeProvisioner:
             log.info("VoxelLive Cloud Bridge provisioned device %s.", device_id)
 
         except urllib.error.HTTPError as exc:
+            # Keep only the non-sensitive diagnostic fields returned by Worker.
+            # Never persist request headers, bearer credentials, or response tokens.
+            worker_payload = {}
+            try:
+                raw_error = exc.read(8192).decode("utf-8", errors="replace")
+                parsed_error = json.loads(raw_error)
+                if isinstance(parsed_error, dict):
+                    worker_payload = parsed_error
+            except Exception:
+                worker_payload = {}
+            worker_error = str(worker_payload.get("error", ""))[:180]
+            account_status = str(worker_payload.get("account_status", ""))[:40]
             self._write_state({
                 "status": "provision_failed",
                 "http_status": int(exc.code),
+                "worker_error": worker_error,
+                "account_status": account_status,
                 "session_fingerprint": fingerprint,
                 "attempted_at": int(time.time()),
             })
-            log.warning("Cloud Bridge provisioning rejected (HTTP %s).", exc.code)
+            log.warning("Cloud Bridge provisioning rejected (HTTP %s): %s", exc.code, worker_error or "no diagnostic body")
         except Exception as exc:
             self._write_state({
                 "status": "provision_failed",
@@ -255,6 +269,8 @@ class CloudBridgeProvisioner:
             "device_id": str(state.get("device_id", "")),
             "http_status": state.get("http_status"),
             "error_type": str(state.get("error_type", "")),
+            "worker_error": str(state.get("worker_error", "")),
+            "account_status": str(state.get("account_status", "")),
             "minecraft_connect_command": (
                 str(state.get("minecraft_connect_command", "")) if active_user else ""
             ),
